@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // What the UI needs from packages it doesn't own, as thin calls. ui_svc_stub.c defines every one weakly with a
 // harmless "not in this build" behavior, so the UI builds and runs alone; the owning package defines the real one
 // (a strong definition replaces the weak one at link time). docs/spec/ui.md lists who owns what.
@@ -528,6 +529,10 @@ void ui_svc_boot_text(char line1[17], char line2[17]);
 enum { UI_NAME_RADIO, UI_NAME_BOOT1, UI_NAME_BOOT2, UI_NAME_COUNT };
 void ui_svc_name_get(uint8_t which, char out[17]);
 bool ui_svc_name_set(uint8_t which, const char *text);
+// DM32-Eagle (docs/spec/ui-custom.md): a key of the codeplug's settings area, as codeplug_kv_get (its length, -1 when
+// absent), and a serial that moves whenever the keys may read differently (codeplug_kv_serial)
+int ui_svc_kv_get(uint16_t key, void *buf, uint16_t max);
+uint8_t ui_svc_kv_serial(void);
 
 // Queue an event for the UI (copies it). False when the queue is full (the event is dropped)
 bool ui_notify(const ui_event_t *ev);

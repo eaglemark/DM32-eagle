@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
+# Copyright (c) 2026 DM32-Eagle contributors
 # Copyright (c) 2026 Open25-DM32 Authors
 """Generic first (AGENTS.md rule 4): a radio's id or name appears only where that radio is the subject.
 
@@ -57,6 +58,8 @@ HEADING = re.compile(r"^(#{1,6})[ \t]+(.*?)[ \t#]*$")
 FENCE = re.compile(r"^[ \t]*(```|~~~)")
 FILE_REF = re.compile(r"[\w.+<>*-]*(?:/[\w.+<>*-]+)+/?|[\w+<>-]+\.(?:md|c|h|S|py|json|ld|mk|bin|js|mjs|toml|sh|elf|"
                       r"txt|html|map|log|csv|zip)\b")
+# DM32-Eagle's name (the fork's, not a radio's): it may stand anywhere, so it is taken out before the radios are matched
+FORK_NAME = re.compile(r"DM32-Eagle", re.I)
 COPYRIGHT = re.compile(r"[ \t]*(?://|#)[ \t]+Copyright \(c\) [0-9]{4}(?:-[0-9]{4})? [^\r\n]+"
                        r"|[ \t]*<!--[ \t]+Copyright \(c\) [0-9]{4}(?:-[0-9]{4})? [^<>\r\n]+-->[ \t]*")
 
@@ -278,6 +281,7 @@ def check(root, radios, docs, part_of=None):
             # the shared spec
             if not doc_scope(canon):
                 line = FILE_REF.sub(" ", line)
+            line = FORK_NAME.sub(" ", line)
             for bid, pat in pats.items():
                 if pat.search(line) and not own(canon, bid, pages, shared_docs, family):
                     if n in exempt:

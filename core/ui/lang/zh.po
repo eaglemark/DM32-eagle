@@ -3640,6 +3640,11 @@ msgid "Night (red)"
 msgstr "晚间（红色）"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_CUSTOM"
+msgid "Custom"
+msgstr "自定义"
+
+#: core/ui/ui_menus.c
 msgctxt "VALUE_DEFAULT"
 msgid "Default"
 msgstr "默认"
@@ -5380,6 +5385,16 @@ msgid "MON: digital monitor"
 msgstr "MON：数字监听"
 
 #: core/ui/ui_screens.c
+msgctxt "ACTIVITY_BODY_LAST"
+msgid "Last activity "
+msgstr "最近活动 "
+
+#: core/ui/ui_screens.c
+msgctxt "ACTIVITY_EMPTY"
+msgid "No activity yet"
+msgstr "暂无活动"
+
+#: core/ui/ui_screens.c
 msgctxt "ACTIVITY_STATE_SQUELCH_OPEN"
 msgid "Squelch open"
 msgstr "静噪打开"
@@ -5418,16 +5433,6 @@ msgstr "设置前不能发射"
 msgctxt "APRS_ACTIVITY_LAST_MSG"
 msgid "APRS: "
 msgstr "APRS: "
-
-#: core/ui/ui_screens.c
-msgctxt "ACTIVITY_BODY_LAST"
-msgid "Last activity "
-msgstr "最近活动 "
-
-#: core/ui/ui_screens.c
-msgctxt "ACTIVITY_EMPTY"
-msgid "No activity yet"
-msgstr "暂无活动"
 
 #: core/ui/ui_screens.c
 msgctxt "FREQ_HINT_ENTRY"

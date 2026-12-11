@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 The RadioFoundry Authors -->
+<!-- Copyright (c) 2026 DM32-Eagle contributors -->
 
 # Codeplug settings area
 
@@ -114,6 +115,8 @@ continuation keeps the reserved bytes and the header length as it found them.
 | 0x1800 | Target lists | record list | 0x1800-0x18FF: receive lists of targets ([channel-modes.md](channel-modes.md) 5.3) | none | a kind that uses them built |
 | 0x1900 | Traffic keys | record list | 0x1900-0x1CFF: keys that encrypt traffic, each a system's ([channel-modes.md](channel-modes.md) 5.4) | none | a type that uses them built |
 | 0x1D00 | Zone tags | record list | 0x1D00-0x1DFF: reserved for per-zone mode records ([channel-modes.md](channel-modes.md) 5.6) | none | none yet |
+| 0x7E00 | Custom colors | record | DM32-Eagle: the Custom theme's colors ([ui-custom.md](ui-custom.md) 2) | none (codeplug data) | `CONFIG_UI_CUSTOM`, `CONFIG_UI_COLOR` |
+| 0x7E01 | Home layout | record | DM32-Eagle: Home's rows ([ui-custom.md](ui-custom.md) 3) | none (codeplug data) | `CONFIG_UI_CUSTOM` |
 
 **Radio's own copy** is the setting's field in the settings store ([settings-store.md](settings-store.md) 3). Every
 scalar key has one (3.2).

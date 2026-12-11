@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // Feature switches (config/features.mk sets them for firmware builds; everything defaults on here, e.g. for host
 // tests). Always defined to 0 or 1: test with #if CONFIG_X, never #ifdef. See docs/build-config.md.
 #ifndef RFOUNDRY_CONFIG_H
@@ -238,6 +239,10 @@
 #endif
 #ifndef CONFIG_UI_COLOR
 #define CONFIG_UI_COLOR			1
+#endif
+// DM32-Eagle: custom colors and Home layout from the codeplug (docs/spec/ui-custom.md)
+#ifndef CONFIG_UI_CUSTOM
+#define CONFIG_UI_CUSTOM		1
 #endif
 #ifndef CONFIG_UI_SETTINGS
 #define CONFIG_UI_SETTINGS		1

@@ -3638,6 +3638,11 @@ msgid "Night (red)"
 msgstr "Noche (rojo)"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_CUSTOM"
+msgid "Custom"
+msgstr "Personalizado"
+
+#: core/ui/ui_menus.c
 msgctxt "VALUE_DEFAULT"
 msgid "Default"
 msgstr "Predet."
@@ -5378,6 +5383,16 @@ msgid "MON: digital monitor"
 msgstr "MON: monitor digital"
 
 #: core/ui/ui_screens.c
+msgctxt "ACTIVITY_BODY_LAST"
+msgid "Last activity "
+msgstr "Últ. actividad "
+
+#: core/ui/ui_screens.c
+msgctxt "ACTIVITY_EMPTY"
+msgid "No activity yet"
+msgstr "Sin actividad aún"
+
+#: core/ui/ui_screens.c
 msgctxt "ACTIVITY_STATE_SQUELCH_OPEN"
 msgid "Squelch open"
 msgstr "Squelch abierto"
@@ -5416,16 +5431,6 @@ msgstr "Sin TX hasta entonces"
 msgctxt "APRS_ACTIVITY_LAST_MSG"
 msgid "APRS: "
 msgstr "APRS: "
-
-#: core/ui/ui_screens.c
-msgctxt "ACTIVITY_BODY_LAST"
-msgid "Last activity "
-msgstr "Últ. actividad "
-
-#: core/ui/ui_screens.c
-msgctxt "ACTIVITY_EMPTY"
-msgid "No activity yet"
-msgstr "Sin actividad aún"
 
 #: core/ui/ui_screens.c
 msgctxt "FREQ_HINT_ENTRY"

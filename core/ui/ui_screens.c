@@ -13,6 +13,7 @@
 #include "cjk_font.h"	// CJK_FONT_H: the line height a CJK language needs (CONFIG_LANG_ZH)
 #include "config.h"
 #include "codeplug/codeplug_modes.h"	// channel kinds: the mode word
+#include "ui_custom.h"		// DM32-Eagle: the Custom theme, Home's rows
 #if CONFIG_DMR_TRUNK
 #include "dmr/trunk/t3_ms.h"	// the engine's states, for the trunked status words
 #endif
@@ -91,7 +92,7 @@ static void accent_apply(void)
 
 void ui_theme_set(uint8_t theme)
 {
-	if (!CONFIG_UI_COLOR || theme >= UI_THEME_COUNT)
+	if (!CONFIG_UI_COLOR || theme >= UI_THEME_COUNT || (!CONFIG_UI_CUSTOM && theme == UI_THEME_CUSTOM))
 		theme = UI_THEME_DARK;	// without color settings: the dark theme only
 	ui_theme = theme;
 	if (gfx_bpp() == 1)
@@ -151,6 +152,10 @@ void ui_theme_set(uint8_t theme)
 		ui_col.priv = RGB565(64, 140, 255);
 	}
 	ui_col.idle_fg = ui_col.pill_fg;
+#if CONFIG_UI_CUSTOM
+	if (theme == UI_THEME_CUSTOM)
+		ui_custom_colors_apply(&ui_col);	// over the dark theme's, which give what the record leaves out
+#endif
 	accent_apply();
 }
 
@@ -907,17 +912,24 @@ static void draw_mark(int cx, int cy, int r)
 	}
 }
 
-// The firmware's name in two parts: the first in the accent color, the second in the text color
-#define WORDMARK_A "DM32"
-#define WORDMARK_B "-Eagle"
+// The firmware's name, drawn in two parts: up to the hyphen in the accent color, the rest in the text color
+#define WORDMARK	"DM32-Eagle"
+#define WORDMARK_SPLIT	4u	// the hyphen's position
+
+// The wordmark's two parts at x, y; returns the x after it
+static int wordmark_text(const font_t *f, int x, int y)
+{
+	char first[WORDMARK_SPLIT + 1];
+	memcpy(first, WORDMARK, WORDMARK_SPLIT);
+	first[WORDMARK_SPLIT] = '\0';
+	x = gfx_text(f, x, y, first, gfx_bpp() == 1 ? ui_col.fg : AMBER) + 1;
+	return gfx_text(f, x, y, WORDMARK + WORDMARK_SPLIT, ui_col.fg);
+}
 
 // The wordmark, centered; returns its height
 static int draw_wordmark(const font_t *f, int y)
 {
-	int w1 = gfx_text_width(f, WORDMARK_A) + 1, w = w1 + gfx_text_width(f, WORDMARK_B);
-	int x = (gfx_width() - w) / 2;
-	gfx_text(f, x, y, WORDMARK_A, gfx_bpp() == 1 ? ui_col.fg : AMBER);
-	gfx_text(f, x + w1, y, WORDMARK_B, ui_col.fg);
+	wordmark_text(f, (gfx_width() - gfx_text_width(f, WORDMARK) - 1) / 2, y);
 	return f->h;
 }
 
@@ -927,7 +939,7 @@ void ui_draw_splash(const char *board_name, const char *version, const char *lin
 	const ui_layout_t *L = &ui_layout;
 	gfx_clear(ui_col.bg);
 
-	const char *word = WORDMARK_A WORDMARK_B;
+	const char *word = WORDMARK;
 	const font_t *wf = gfx_text_width(L->large, word) <= w - 4 ? L->large :
 		gfx_text_width(L->medium, word) <= w - 4 ? L->medium : L->small;
 	// The owner's lines (the CPS boot text): as large as fits, never dropped
@@ -997,8 +1009,7 @@ void ui_draw_splash(const char *board_name, const char *version, const char *lin
 		int sw = side_w, ww = gfx_text_width(wf, word);
 		int x0 = (w - sw - ww) / 2, row_h = 2 * side_r > wf->h ? 2 * side_r : wf->h;
 		draw_mark(x0 + (sw - 4) / 2, y + row_h / 2, side_r);
-		gfx_text(wf, x0 + sw, y + (row_h - wf->h) / 2, WORDMARK_A, gfx_bpp() == 1 ? ui_col.fg : AMBER);
-		gfx_text(wf, x0 + sw + gfx_text_width(wf, WORDMARK_A) + 1, y + (row_h - wf->h) / 2, WORDMARK_B, ui_col.fg);
+		wordmark_text(wf, x0 + sw, y + (row_h - wf->h) / 2);
 		y += row_h;
 	} else
 		y += draw_wordmark(wf, y);
@@ -1037,15 +1048,14 @@ static void draw_talk_dmr(const radio_view_t *v, bool label_first);
 static void draw_chips_dmr(const radio_view_t *v, const ui_state_t *s);
 #endif
 
-static void draw_place(const radio_view_t *v, const ui_state_t *s)
+// The zone line at y: zone (or VFO and its step) left, position in the zone right
+static void draw_zone_row(const radio_view_t *v, int y)
 {
 	const ui_layout_t *L = &ui_layout;
 	int w = gfx_width();
 	char buf[40], fit[40];
 	sbuf_t b;
-
-	if (L->zone_y >= 0) {
-		// Zone (or VFO and its step) left, position in the zone right
+	{
 		char right[16];
 		sb_init(&b, right, sizeof right);
 		if (v->vfo) {
@@ -1079,12 +1089,19 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 				left = buf + 5;	// "TX 433.5375"
 		}
 		if (rw)
-			gfx_text(L->small, w - rw, L->zone_y, right, ui_col.dim);
+			gfx_text(L->small, w - rw, y, right, ui_col.dim);
 		gfx_text_fit(L->small, left, w - rw - L->small->w, fit, sizeof fit);
-		gfx_text(L->small, 0, L->zone_y, fit, v->vfo ? ui_col.warn : ui_col.fg);
+		gfx_text(L->small, 0, y, fit, v->vfo ? ui_col.warn : ui_col.fg);
 	}
+}
 
-	int y = L->channel_y;
+// The channel line at y: number and name, or the VFO's frequency, or the digits typed
+static void draw_channel_row(const radio_view_t *v, const ui_state_t *s, int y)
+{
+	const ui_layout_t *L = &ui_layout;
+	int w = gfx_width();
+	char buf[40], fit[40];
+	sbuf_t b;
 	int base = y + L->large->ascent;
 	if (v->vfo || s->entry) {
 		// The frequency large, the TX frequency in red while transmitting; while typing, the digits so far and
@@ -1121,6 +1138,14 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 	x = gfx_text(nf, x, nf == L->large ? y : base - nf->ascent, fit, ui_col.fg);
 	if (v->temporary)
 		gfx_text(L->medium, x, base - L->medium->ascent, GLYPH_DOT, ui_col.warn);
+}
+
+static void draw_place(const radio_view_t *v, const ui_state_t *s)
+{
+	const ui_layout_t *L = &ui_layout;
+	if (L->zone_y >= 0)
+		draw_zone_row(v, L->zone_y);
+	draw_channel_row(v, s, L->channel_y);
 }
 
 static void draw_talk(const radio_view_t *v, bool label_first)
@@ -2248,6 +2273,188 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 }
 #endif
 
+static void draw_activity(const radio_view_t *v, const ui_state_t *s);
+#if CONFIG_UI_CUSTOM
+// --- Home's rows from the programming software (DM32-Eagle, docs/spec/ui-custom.md 3) ---
+
+static const font_t *hrow_font(uint8_t size)
+{
+	const ui_layout_t *L = &ui_layout;
+	return size == UI_HS_XL ? font_largest : size == UI_HS_LARGE ? L->large : size == UI_HS_MEDIUM ? L->medium :
+		L->small;
+}
+
+static color_t hrow_color(uint8_t c)
+{
+	switch (c) {
+	case UI_HC_DIM: return ui_col.dim;
+	case UI_HC_HIGHLIGHT: return gfx_bpp() == 1 ? ui_col.fg : ui_col.chnum;
+	case UI_HC_RX: return ui_col.rx;
+	case UI_HC_TX: return ui_col.tx;
+	case UI_HC_WARN: return ui_col.warn;
+	case UI_HC_PRIV: return ui_col.priv;
+	default: return ui_col.fg;
+	}
+}
+
+// A row's height: the built-in lines keep their own fonts (3.2)
+static int hrow_height(const ui_home_row_t *r)
+{
+	const ui_layout_t *L = &ui_layout;
+	switch (r->field) {
+	case UI_HF_ZONE_LINE: return L->small->h;
+	case UI_HF_CHANNEL_LINE: return L->large->h;
+	case UI_HF_TALK_LINE: return L->medium->h;
+	case UI_HF_DETAILS_LINE: return L->small->h;
+	default: return hrow_font(r->size)->h;
+	}
+}
+
+// A text field's words
+static void hrow_text(const radio_view_t *v, const ui_state_t *s, uint8_t field, sbuf_t *b)
+{
+	switch (field) {
+	case UI_HF_ZONE_NAME:
+		sb_str(b, v->vfo ? "VFO" : v->zone_name);
+		break;
+	case UI_HF_CHANNEL_NAME:
+		sb_str(b, v->ch.name);
+		break;
+	case UI_HF_CHANNEL_NUMBER:
+		if (!v->vfo)
+			sb_u32(b, v->channel_number, 1);
+		break;
+	case UI_HF_RX_FREQ:
+		sb_freq(b, v->ch.rx_hz);
+		sb_str(b, " MHz");
+		break;
+	case UI_HF_TX_FREQ:
+		if (v->ch.rx_only) {
+			sb_str(b, TR(WORD_RX_ONLY, "RX only"));
+		} else {
+			sb_freq(b, v->ch.tx_hz);
+			sb_str(b, " MHz");
+		}
+		break;
+	case UI_HF_MODE:
+		sb_str(b, mode_word(v));
+		break;
+	case UI_HF_POWER:
+		sb_str(b, ui_power_name(v->power, v->ch.tx_hz));
+		break;
+	case UI_HF_BATTERY:
+		if (!s->no_battery) {
+			sb_u32(b, s->battery_pct, 1);
+			sb_chr(b, '%');
+		}
+		break;
+	case UI_HF_BATTERY_V: {
+		uint16_t mv = v->battery_mv != 0 ? v->battery_mv : v->supply_mv;
+		if (mv != 0) {
+			sb_u32(b, mv / 1000u, 1);
+			sb_chr(b, '.');
+			sb_u32(b, (mv % 1000u) / 10u, 2);
+			sb_str(b, " V");
+		}
+		break;
+	}
+	case UI_HF_LAST_ACTIVITY:
+		if (v->last_rx_ms) {
+			sb_str(b, TR(ACTIVITY_BODY_LAST, "Last activity "));
+			sb_age(b, s->now_ms - v->last_rx_ms);
+		} else {
+			sb_str(b, TR(ACTIVITY_EMPTY, "No activity yet"));
+		}
+		break;
+	case UI_HF_SQUELCH:
+		sb_str(b, "SQ ");
+		sb_u32(b, v->squelch, 1);
+		break;
+	default:	// the spacer
+		break;
+	}
+}
+
+// One row at y. The built-in lines are drawn where their layout rows say, so those rows move to y for the call
+static void hrow_draw(const radio_view_t *v, const ui_state_t *s, const ui_home_row_t *r, int y)
+{
+	ui_layout_t *L = &ui_layout;
+	switch (r->field) {
+	case UI_HF_ZONE_LINE:
+		draw_zone_row(v, y);
+		return;
+	case UI_HF_CHANNEL_LINE:
+		draw_channel_row(v, s, y);
+		return;
+	case UI_HF_TALK_LINE: {
+		int was = L->talk_y;
+		L->talk_y = y;
+		draw_talk(v, s->label_first);
+		L->talk_y = was;
+		return;
+	}
+	case UI_HF_DETAILS_LINE: {
+		int was = L->chips_y;
+		L->chips_y = y;
+		draw_chips(v, s);
+		L->chips_y = was;
+		return;
+	}
+	default:
+		break;
+	}
+	char buf[64], fit[64];
+	sbuf_t b;
+	sb_init(&b, buf, sizeof buf);
+	hrow_text(v, s, r->field, &b);
+	if (buf[0] == '\0')
+		return;
+	const font_t *f = hrow_font(r->size);
+	int w = gfx_width();
+	gfx_text_fit(f, buf, w, fit, sizeof fit);
+	int tw = gfx_text_width(f, fit);
+	int x = r->align == UI_HA_CENTER ? (w - tw) / 2 : r->align == UI_HA_RIGHT ? w - tw : 0;
+	gfx_text(f, x, y, fit, hrow_color(r->color));
+}
+
+// area's rows from y down, each whole or not at all above y_end, drawn when draw is set; returns the y below the last
+// one that fits
+static int hrow_draw_all(const radio_view_t *v, const ui_state_t *s, const ui_home_layout_t *l, uint8_t area, int y,
+			 int y_end, bool draw)
+{
+	for (uint8_t i = 0; i < l->n; i++) {
+		const ui_home_row_t *r = &l->row[i];
+		if (r->area != area)
+			continue;
+		int h = hrow_height(r);
+		if (y + h > y_end)
+			break;	// this row and the ones below it don't fit
+		if (draw)
+			hrow_draw(v, s, r, y);
+		y += h;
+	}
+	return y;
+}
+
+// Home's main rows in place of the built-in lines, then the separator and the activity area below them, which keeps
+// room for two lines (a medium and a small one) whatever the rows ask (3.1)
+static void draw_home_rows(const radio_view_t *v, const ui_state_t *s, const ui_home_layout_t *l)
+{
+	ui_layout_t *L = &ui_layout;
+	ui_layout_t was = *L;
+	int y_end = L->hint_y - (L->medium->h + L->small->h) - 2;
+	// The separator before the rows: on a 16-color panel the first colors drawn keep their palette entries, and the
+	// rows' anti-aliased shades could leave the line's gray none, drawing it in the background's color
+	int y = hrow_draw_all(v, s, l, UI_HOME_AREA_MAIN, L->strip_h, y_end, false);
+	gfx_hline(0, y, gfx_width(), ui_col.line);
+	hrow_draw_all(v, s, l, UI_HOME_AREA_MAIN, L->strip_h, y_end, true);
+	L->activity_y = y + 2;
+	L->activity_h = L->hint_y - L->activity_y;
+	draw_activity(v, s);
+	*L = was;
+}
+#endif
+
 static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -2351,6 +2558,13 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 #if CONFIG_DMR_TRUNK
 		if (v->t3.on && v->t3.state == T3_HUNT && (v->t3.other != 0 || v->t3.other_fid != 0)) {
 			draw_t3_other(v, y);
+			break;
+		}
+#endif
+#if CONFIG_UI_CUSTOM
+		// Idle rows from the programming software (ui-custom.md 3.1), after what transmit waits for and the hunt
+		if (!v->monitor && ui_home_area_used(ui_home_layout(), UI_HOME_AREA_IDLE)) {
+			hrow_draw_all(v, s, ui_home_layout(), UI_HOME_AREA_IDLE, y, L->hint_y, true);
 			break;
 		}
 #endif
@@ -2517,12 +2731,20 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 	if (s->large_text) {
 		draw_home_large(v, s);
 	} else {
-		draw_place(v, s);
-		draw_talk(v, s->label_first);
-		draw_chips(v, s);
-		if (ui_layout.sep_y >= 0)
-			gfx_hline(0, ui_layout.sep_y, gfx_width(), ui_col.line);
-		draw_activity(v, s);
+#if CONFIG_UI_CUSTOM
+		const ui_home_layout_t *hl = ui_home_layout();
+		if (ui_home_area_used(hl, UI_HOME_AREA_MAIN)) {
+			draw_home_rows(v, s, hl);
+		} else
+#endif
+		{
+			draw_place(v, s);
+			draw_talk(v, s->label_first);
+			draw_chips(v, s);
+			if (ui_layout.sep_y >= 0)
+				gfx_hline(0, ui_layout.sep_y, gfx_width(), ui_col.line);
+			draw_activity(v, s);
+		}
 	}
 	ui_draw_banner(s);
 	ui_draw_bottom(s, home_hint(v, s));

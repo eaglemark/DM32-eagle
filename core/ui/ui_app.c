@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // The UI's behavior (docs/ux/information-architecture.md, docs/spec/ui.md): the navigation stack, the keys with
 // one meaning everywhere (P3), Home, quick settings, banners and interruptions, key lock, Recent. No RTOS: ui.c
 // runs it in the UI task and the host simulator runs it on a PC.
@@ -16,6 +17,7 @@
 #include "board.h"
 #include "ui_app.h"
 #include "ui_nav.h"
+#include "ui_custom.h"
 #include "ui_svc.h"
 #include "ui_svc_aprs.h"
 #include "ui_screens.h"		// ui_layout_init: a line of Chinese needs a taller font
@@ -1977,6 +1979,10 @@ static uint32_t roams_seen;	// radio_view_t.roam.roams last tick (a change: "Mov
 static bool roams_known;
 #endif
 
+#if CONFIG_UI_CUSTOM
+static uint8_t custom_kv_seen;	// ui_svc_kv_serial() at the last ui_custom_load
+#endif
+
 void ui_app_init(void)
 {
 #if CONFIG_DMR_ROAMING
@@ -2007,6 +2013,11 @@ void ui_app_init(void)
 	stack[0].scr = SCR_HOME;
 	for (uint8_t id = 0; id < UI_SET_COUNT; id++)
 		ui_svc_apply(id, ui_svc_setting_get(id));
+#if CONFIG_UI_CUSTOM
+	// before the theme below: the Custom theme's colors and Home's rows (docs/spec/ui-custom.md)
+	custom_kv_seen = ui_svc_kv_serial();
+	ui_custom_load();
+#endif
 	static const uint8_t ui_ids[] = { UI_SET_HINTS, UI_SET_LARGE_TEXT, UI_SET_AUTO_LOCK_S, UI_SET_BRIGHTNESS,
 					  UI_SET_ALIAS_SHOW, UI_SET_PTT_LOCKED, UI_SET_HEAR_ALL_DEFAULT, UI_SET_MESSAGE_TONE,
 					  UI_SET_UPDOWN_HOME, UI_SET_LABEL_FIRST, UI_SET_LOW_BATTERY, UI_SET_AUTO_OFF_MIN, UI_SET_THEME, UI_SET_ACCENT,
@@ -2631,6 +2642,17 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		if ((uint16_t)(v->t3.poll_fails - poll_fails_seen) < 0x8000u)
 			ui_toast(TR(TRUNK_TOAST_POLL_NO_DATA, "Poll: no short data"));
 		poll_fails_seen = v->t3.poll_fails;
+	}
+#endif
+
+#if CONFIG_UI_CUSTOM
+	// A CPS write or another change of the codeplug's settings area: read the Custom theme and Home's rows again
+	if (ui_svc_kv_serial() != custom_kv_seen) {
+		custom_kv_seen = ui_svc_kv_serial();
+		if (ui_custom_load()) {
+			ui_theme_set(ui_theme_get());
+			dirty = true;
+		}
 	}
 #endif
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // The radio's own settings, kept across power cycles (docs/spec/settings-store.md): where the radio was (zone,
 // channel, VFO), the VFO's settings and the user's preferences. Stored as versioned records appended to a ring of
 // flash sectors (board.flash->map settings area): a record is valid only once its commit word is programmed, so a
@@ -258,7 +259,7 @@ typedef struct {
 	uint8_t sig_fm[3];
 	uint8_t bt_off;			// Settings > Connections > Bluetooth off (board_bt_enable; was reserved11[0]: an
 					// older record reads 0, on, as before)
-	uint8_t reserved11;		// 0
+	uint8_t eagle_flags;		// DM32-Eagle: SETTINGS_EAGLE_* bits (was reserved11: an older record reads 0, as before)
 	// DMR AES: the end of the MI positions reserved for our overs (dmrAesSeq_t, dmr-voice.md 5.1; appended: an older
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;
@@ -364,6 +365,10 @@ static inline void settings_set_aprs_cp_ssid(settings_t *s, uint8_t ssid_plus_1)
 // bits hold the crash report's target (below), and updown_home bit 7 Home's talk line order (0, older records:
 // talkgroup number first, 1: its name first)
 #define SETTINGS_SMALL_MASK	0x03u
+// settings_t.eagle_flags (DM32-Eagle): bit 0 the Custom theme (docs/spec/ui-custom.md 2), which theme's two bits can't
+// hold; set, the theme reads as UI_THEME_CUSTOM (4) whatever bits 0-1 say. Bits 1-7 reserved (0)
+#define SETTINGS_EAGLE_THEME_CUSTOM	0x01u
+#define SETTINGS_THEME_CUSTOM		4u	// the theme value the flag gives (ui_screens.h UI_THEME_CUSTOM)
 #define SETTINGS_HOME_LABEL_FIRST	0x80u
 // Each reader has an _of form that takes the field's value, for a caller that read just that field (SETTINGS_FIELD)
 static inline uint8_t settings_theme_of(uint8_t theme) { return theme & SETTINGS_SMALL_MASK; }

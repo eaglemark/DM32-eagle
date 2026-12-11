@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
+# Copyright (c) 2026 DM32-Eagle contributors
 # GD-88 SoC B feature defaults. B runs no radio core: analog FM and DMR receive, the link to A and the watchdog. Every
 # other switch is off and listed, one a line with the reason: unsupported where B has no display, keys, host port,
 # transmitter or storage, so what needs one runs on A; not written where B's receiver could. ci's maximal
@@ -105,3 +106,5 @@ MCU_DEFS += -DGD88_DMR_TX=$(GD88B_DMR_TX)
 endif
 # B's IF: A's is 45 MHz
 MCU_DEFS += -DGD88_IF_HZ=51550000u
+CONFIG_UI_CUSTOM ?= n
+BOARD_UNSUPPORTED += UI_CUSTOM	# B has no display or keys: SoC A runs the user interface

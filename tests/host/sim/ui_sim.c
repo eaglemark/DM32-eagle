@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // The UI host simulator (ui_sim.h). Everything core/ui needs from the firmware is simulated here: the board
 // descriptor, hal_millis, the radio core (radio_get_view / radio_req_*), the codeplug, the host link and the
 // services other packages own (ui_svc.h; the settings store is the weak one from ui_svc_stub.c).
@@ -65,6 +66,8 @@
 //   channels:full       every channel number past the 40 holds one ("Far 41" ...), but every third: a list past 128
 //   color:<name>        the highlight color (sim_color_find); strip:on|off  the filled status bar (Settings > Display)
 //   theme:<name>        the color theme (sim_theme_find: dark, light, high_contrast, night)
+//                       or custom (DM32-Eagle: the colors of key 7e00)
+//   kv:<key>=<hex>      DM32-Eagle: the codeplug settings area's key (hex) holds the bytes; kv:<key>= removes it
 //   splash              draw the boot screen (put it last: nothing redraws over it)
 //   splash:loader       the same splash as the stub entry draws it, while the flashing tools have the radio
 //   shot:<name>         save the screen (sim_set_shot_dir)
@@ -2672,8 +2675,72 @@ void ui_svc_next_aes_key(channel_t *c)
 }
 #endif
 
+// DM32-Eagle: the codeplug's settings area (ui_svc_kv_get), a few keys set by the script's kv: command
+#define SIM_KV_KEYS	4
+#define SIM_KV_BYTES	128
+static struct {
+	uint16_t key;		// 0: unused
+	uint16_t len;
+	uint8_t v[SIM_KV_BYTES];
+} sim_kv[SIM_KV_KEYS];
+static uint8_t sim_kv_serial;
+
+int ui_svc_kv_get(uint16_t key, void *buf, uint16_t max)
+{
+	for (int i = 0; i < SIM_KV_KEYS; i++) {
+		if (sim_kv[i].key == key && key != 0) {
+			memcpy(buf, sim_kv[i].v, sim_kv[i].len < max ? sim_kv[i].len : max);
+			return sim_kv[i].len;
+		}
+	}
+	return -1;
+}
+
+uint8_t ui_svc_kv_serial(void)
+{
+	return sim_kv_serial;
+}
+
+// kv:<key>=<hex bytes>: set the key (hex) to the bytes; no bytes removes it. False on a malformed argument or a full
+// store
+static bool sim_kv_set(const char *arg)
+{
+	char *end;
+	unsigned long key = strtoul(arg, &end, 16);
+	if (*end != '=' || key == 0 || key > 0xFFFEu)
+		return false;
+	const char *h = end + 1;
+	uint8_t v[SIM_KV_BYTES];
+	size_t n = 0;
+	while (h[0] != '\0') {
+		if (h[1] == '\0' || n == sizeof v)
+			return false;
+		char two[3] = { h[0], h[1], 0 };
+		v[n++] = (uint8_t)strtoul(two, &end, 16);
+		if (*end != '\0')
+			return false;
+		h += 2;
+	}
+	int slot = -1;
+	for (int i = 0; i < SIM_KV_KEYS; i++)
+		if (sim_kv[i].key == key || (slot < 0 && sim_kv[i].key == 0))
+			slot = i;
+	for (int i = 0; i < SIM_KV_KEYS; i++)
+		if (sim_kv[i].key == key)
+			slot = i;
+	if (slot < 0)
+		return false;
+	sim_kv[slot].key = n ? (uint16_t)key : 0;
+	sim_kv[slot].len = (uint16_t)n;
+	memcpy(sim_kv[slot].v, v, n);
+	sim_kv_serial++;
+	return true;
+}
+
 void sim_reset(const sim_geom_t *g, sim_map_t map)
 {
+	memset(sim_kv, 0, sizeof sim_kv);
+	sim_kv_serial++;
 	emergency_on = false;
 	sim_foreign = sim_held = false;
 	disp.width = g->w;
@@ -3829,10 +3896,20 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(1100);
 		return true;
 	}
+	if (strcmp(t, "kv") == 0 && arg != NULL) {	// DM32-Eagle: a key of the codeplug's settings area
+		if (!sim_kv_set(arg)) {
+			snprintf(err, len, "kv: bad %s", arg);
+			return false;
+		}
+		advance(200);	// the UI notices the area's serial and reads it again
+		return true;
+	}
 	if ((strcmp(t, "color") == 0 || strcmp(t, "strip") == 0 || strcmp(t, "theme") == 0) && arg != NULL) {
 		bool color = t[0] == 'c', theme = t[0] == 't';
 		int v = color ? sim_color_find(arg) : theme ? sim_theme_find(arg) :
 			strcmp(arg, "on") == 0 ? 1 : strcmp(arg, "off") == 0 ? 0 : -1;
+		if (theme && strcmp(arg, "custom") == 0)
+			v = UI_THEME_CUSTOM;	// DM32-Eagle: not in sim_themes, so the gallery doesn't draw every page in it
 		if (v < 0) {
 			snprintf(err, len, "%s: no %s", t, arg);
 			return false;

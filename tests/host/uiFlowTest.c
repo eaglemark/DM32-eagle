@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // The automated UI checks of docs/ux/usability-tests.md 2, in the host simulator:
 // - press budgets: each task flow of docs/ux/task-flows.md as a script on the reference key maps, at most its budget
 //   (impossible on a key map that should have it = failure);
@@ -1415,7 +1416,11 @@ static const flow_t flows_k[] = {
 	{ "S theme light (color screens)", "", "ok 7 2 down down ok", "set7=1", 6, false },
 	{ "S highlight color red (the first after Default)", "", "ok 7 2 down down down ok", "set61=1", 7, false },
 	{ "S filled status bar off (on by default)", "", "ok 7 2 down down down down ok", "set62=0", 8, false },
-	{ "S theme night, the last", "", "ok 7 2 down down ok ok ok", "set7=3", 8, false },
+	{ "S theme night", "", "ok 7 2 down down ok ok ok", "set7=3", 8, false },
+#if CONFIG_UI_CUSTOM
+	// DM32-Eagle: Custom, the colors the programming software set (ui-custom.md 2), is the last
+	{ "S theme custom, the last", "", "ok 7 2 down down ok ok ok ok", "set7=4", 9, false },
+#endif
 	// Night shows red only: its highlight is its own red, so the row is dimmed and says why
 	{ "S night: the highlight color is red only", "theme:night ok 7 2 down down down", "ok",
 	  "toast=Night_theme set61=0", 1, false },
@@ -1423,6 +1428,17 @@ static const flow_t flows_k[] = {
 	// Built without CONFIG_UI_COLOR: Display has no color rows; the third row is Large text
 	{ "S no color rows in this build", "", "ok 7 2", "hides=Theme hides=Highlight hides=Filled", 3, false },
 	{ "S large text is the third row", "", "ok 7 2 down down ok", "set8=1", 6, false },
+#endif
+#if CONFIG_UI_CUSTOM
+	// DM32-Eagle: Home's rows from the programming software (ui-custom.md 3). Main: the receive frequency, large and
+	// centered, in place of the zone, channel, talk and details lines; Idle: the last activity in place of last heard
+	{ "L custom rows replace Home's lines", "kv:7e01=05020008020101010e000100", "wait:200",
+	  "screen=home shows=453.625_MHz hides=TG_3100_USA hides=Local_repeaters shows=No_activity_yet "
+	  "hides=No_calls_heard_yet", 0, false },
+	{ "L transmitting still shows on a custom layout", "kv:7e01=05020008020101010e000100 down", "pttdown",
+	  "shows=TALKING hides=No_activity_yet", 1, false },
+	{ "L a layout that reads as absent: the built-in lines", "kv:7e01=0402", "wait:200",
+	  "shows=TG_3100_USA shows=Local_repeaters", 0, false },
 #endif
 #if CONFIG_SUBTONE && CONFIG_CHANNEL_EDIT
 	{ "E TX tone spinner, the knob", "ok 5 up up ok down down down down down down down down down", "ok enc+ enc+ ok",

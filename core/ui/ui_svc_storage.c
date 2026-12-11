@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // The ui_svc.h calls storage-cps answers (docs/spec/settings-store.md, core/codeplug editing):
 //   - settings: each UI setting is read from where it is kept across power cycles. The radio core's own settings
 //     (key tones, tone volume, TX timeout, backlight time, battery saver) from radio_get_settings, which the radio
@@ -321,6 +322,10 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 	case UI_SET_VIBRATE:
 		return (SETTINGS_FIELD(ui_flags) & SETTINGS_UI_NO_VIBRATE) == 0;
 	case UI_SET_THEME:
+#if CONFIG_UI_CUSTOM
+		if (SETTINGS_FIELD(eagle_flags) & SETTINGS_EAGLE_THEME_CUSTOM)
+			return SETTINGS_THEME_CUSTOM;
+#endif
 		return settings_theme_of(SETTINGS_FIELD(theme));
 	case UI_SET_ACCENT:
 		return SETTINGS_FIELD(accent) & SETTINGS_ACCENT_COLOR;
@@ -507,7 +512,13 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 	case UI_SET_AUTO_OFF_MIN:
 		st = settings_begin();
 		if (id == UI_SET_THEME) {
-			st->theme = (uint8_t)((st->theme & ~SETTINGS_SMALL_MASK) | clamp16(value, 0, 3));
+			// Custom (DM32-Eagle) is a flag of its own: theme's bits keep the last built-in theme, which firmware
+			// without Custom shows
+			bool custom = CONFIG_UI_CUSTOM && value == SETTINGS_THEME_CUSTOM;
+			st->eagle_flags = (uint8_t)(custom ? st->eagle_flags | SETTINGS_EAGLE_THEME_CUSTOM :
+						    st->eagle_flags & ~SETTINGS_EAGLE_THEME_CUSTOM);
+			if (!custom)
+				st->theme = (uint8_t)((st->theme & ~SETTINGS_SMALL_MASK) | clamp16(value, 0, 3));
 		} else if (id == UI_SET_ACCENT) {
 			st->accent = (uint8_t)((st->accent & ~SETTINGS_ACCENT_COLOR) |
 					       clamp16(value, 0, SETTINGS_ACCENT_COLOR));
@@ -811,6 +822,16 @@ static struct {
 // ui_svc_codeplug_answer). While one is held no other write starts (job_busy), so the job struct keeps what the held
 // write needs. An index into this table, not a pointer: no RAM of its own (some radios have none to spare)
 static void save_channel_job(void *ctx);
+
+int ui_svc_kv_get(uint16_t key, void *buf, uint16_t max)
+{
+	return codeplug_kv_get(key, buf, max);
+}
+
+uint8_t ui_svc_kv_serial(void)
+{
+	return codeplug_kv_serial();
+}
 #if CONFIG_DMR_AES && CONFIG_CHANNEL_EDIT
 void ui_svc_next_aes_key(channel_t *c)
 {

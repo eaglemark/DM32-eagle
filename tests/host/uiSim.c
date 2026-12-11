@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // The UI host simulator's command line (docs/spec/ui.md 7):
 //
 //   uiSim [--geom 160x120i5|160x128|128x64|240x320|WxH[iN|m]] [--map K|M|V|F|P] [--scale N] [--out FILE.png]
@@ -40,6 +41,10 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "boot", "splash" },
 	{ "stub_entry", "splash:loader" },	// while the flashing tools have the radio (web flasher)
 	{ "home_dmr", "" },
+	// DM32-Eagle (docs/spec/ui-custom.md): a Custom theme in navy, and Home's rows rearranged, both from the
+	// programming software
+	{ "home_custom_colors", "kv:7e00=c600ffffb9952c2ae7f1ef3ee5fdcf3a790449015f7dffffffff theme:custom" },
+	{ "home_custom_layout", "kv:7e01=0509000100000000020000000003000000000800010000090001000004000000010a030201010f010001010e000101 down" },
 	{ "home_dmr_lastheard", "call:9991234,91,g wait:11000" },
 	{ "home_reply", "call:9991234,91,g" },
 	{ "home_fm", "down" },
