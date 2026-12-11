@@ -1,0 +1,90 @@
+{
+  "name": "dm32-eagle-cps",
+  "productName": "DM32-Eagle CPS",
+  "version": "0.1.0",
+  "description": "Programming software for DM32-Eagle radios: Windows, macOS and Linux",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eaglemark/DM32-Eagle.git",
+    "directory": "cps"
+  },
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "site": "node scripts/build-site.mjs",
+    "start": "npm run site && electron .",
+    "dev": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "npm run site && electron-builder",
+    "dist:win": "npm run site && electron-builder --win",
+    "dist:mac": "npm run site && electron-builder --mac",
+    "dist:linux": "npm run site && electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.eaglemark.dm32eagle.cps",
+    "productName": "DM32-Eagle CPS",
+    "files": [
+      "src/**",
+      "app-site/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE"
+      },
+      {
+        "from": "../AUTHORS",
+        "to": "AUTHORS"
+      },
+      {
+        "from": "../CONTRIBUTORS",
+        "to": "CONTRIBUTORS"
+      },
+      {
+        "from": "../LICENSES",
+        "to": "LICENSES"
+      },
+      {
+        "from": "../site/static/vendor/tom-select/README.md",
+        "to": "THIRD_PARTY/tom-select.md"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.utilities"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "HamRadio"
+    },
+    "artifactName": "dm32-eagle-cps-${version}-${os}-${arch}.${ext}",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "eaglemark",
+        "repo": "DM32-Eagle"
+      }
+    ]
+  }
+}

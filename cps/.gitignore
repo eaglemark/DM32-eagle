@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DM32-Eagle contributors
+node_modules/
+app-site/
+dist/

@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 DM32-Eagle contributors */
+/* The web site's navigation and footer have no place in the desktop app: it shows the editor alone. The language
+   follows the system (main.js startPage) and the colors follow the system's light or dark setting */
+.site-header, .site-footer { display: none !important; }

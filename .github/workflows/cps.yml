@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DM32-Eagle contributors
+#
+# DM32-Eagle CPS (cps/README.md): the tests, then the installers for Windows, macOS and Linux, on every push that
+# changes the app or the editor it carries, and by hand. The installers are the run's artifacts; a tag v* also
+# attaches them to a draft release. They are unsigned: Windows SmartScreen and macOS Gatekeeper warn on first start.
+name: CPS
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "cps/**"
+      - "site/**"
+      - ".github/workflows/cps.yml"
+  pull_request:
+    paths:
+      - "cps/**"
+      - "site/**"
+      - ".github/workflows/cps.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win
+          - os: macos-latest
+            target: --mac
+          - os: ubuntu-24.04
+            target: --linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: cps
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          pip install -r ../site/requirements.txt
+          npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Build the editor and the installers
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"   # no signing certificate yet
+        run: |
+          npm run site
+          npx electron-builder ${{ matrix.target }} --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dm32-eagle-cps-${{ runner.os }}
+          path: |
+            cps/dist/*.exe
+            cps/dist/*.dmg
+            cps/dist/*.zip
+            cps/dist/*.AppImage
+            cps/dist/*.deb
+          if-no-files-found: error
+
+  release:
+    name: draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Draft a release with the installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/* --repo "${{ github.repository }}" --draft --title "DM32-Eagle ${{ github.ref_name }}" --notes "DM32-Eagle CPS installers. Based on RadioFoundry, MIT licensed."
