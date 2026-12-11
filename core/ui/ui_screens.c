@@ -839,67 +839,109 @@ void ui_draw_hint(const char *text, bool toast)
 
 // --- boot splash ---
 
-// The mark: a hexagon with a skyline behind a handheld radio, signal arcs either side of its antenna. It is drawn
-// per pixel from shapes laid out on a 1024 grid (hex radius 482, center 512,512), so it scales to every display class
-// with no bitmap. Six flat colors fit the 16-entry palette of a 4 bpp panel. On a 1 bpp panel the hexagon is solid ink
-// with the radio and arcs cut out of it, and a small mark has one arc a side, so the strokes stay a pixel or more
+// The mark: DM32-Eagle's eagle, a bald eagle's head in profile facing right on a round badge with a gold rim: flat
+// crown, the brow over a yellow eye, the hooked beak with its nostril and gape, ragged feathers at the nape, shading
+// down the throat and the brown shoulders below. It is drawn per pixel from polygons laid out on a 1024 grid (badge
+// radius 417, center 512,512), so it scales to every display class with no bitmap. Seven flat colors fit the 16-entry
+// palette of a 4 bpp panel beside the splash's text. On a 1 bpp panel the badge is ink with the head and beak cut out
+// of it, the eye, gape, nostril and feather strokes in ink; a small one has no rim
 
-static const color_t ORANGE = RGB565(242, 96, 31), SKY = RGB565(203, 74, 24), CREAM = RGB565(255, 243, 220),
-	BROWN = RGB565(59, 23, 9), AMBER = RGB565(255, 179, 71), PEACH = RGB565(255, 217, 168);
+static const color_t NAVY = RGB565(16, 44, 88), GOLD = RGB565(255, 184, 28), BEAK_SHADE = RGB565(214, 124, 16),
+	WHITE = RGB565(250, 250, 244), SHADE = RGB565(176, 180, 184), BROWN = RGB565(92, 50, 22), DARK = RGB565(36, 20, 8);
 
-static bool in_rrect(int px, int py, int x, int y, int w, int h, int r)
+typedef struct {
+	const short (*p)[2];
+	uint8_t n;
+} poly_t;
+
+#define POLY(a)	{ a, (uint8_t)(sizeof a / sizeof a[0]) }
+
+static const short HEAD[][2] = { { 255, 930 }, { 240, 840 }, { 272, 790 }, { 232, 745 }, { 270, 700 }, { 240, 650 },
+	{ 282, 606 }, { 262, 548 }, { 300, 500 }, { 300, 440 }, { 338, 380 }, { 400, 334 }, { 480, 308 }, { 560, 308 },
+	{ 626, 330 }, { 676, 362 }, { 704, 392 }, { 700, 470 }, { 704, 520 }, { 668, 556 }, { 626, 580 }, { 598, 640 },
+	{ 590, 720 }, { 606, 800 }, { 640, 870 }, { 660, 930 } };
+static const short BODY[][2] = { { 150, 1000 }, { 190, 870 }, { 240, 838 }, { 282, 870 }, { 318, 828 }, { 364, 862 },
+	{ 410, 822 }, { 458, 856 }, { 506, 816 }, { 552, 850 }, { 600, 810 }, { 646, 842 }, { 694, 800 }, { 742, 832 },
+	{ 790, 782 }, { 838, 816 }, { 900, 760 }, { 950, 1000 } };
+static const short UPPER[][2] = { { 650, 372 }, { 716, 364 }, { 780, 380 }, { 830, 414 }, { 862, 464 }, { 870, 520 },
+	{ 856, 566 }, { 834, 600 }, { 826, 560 }, { 812, 526 }, { 784, 506 }, { 720, 498 }, { 660, 494 } };
+static const short UPPER_SHADE[][2] = { { 790, 470 }, { 866, 488 }, { 856, 566 }, { 834, 600 }, { 826, 560 },
+	{ 812, 526 }, { 784, 506 } };
+static const short LOWER[][2] = { { 668, 502 }, { 784, 508 }, { 776, 528 }, { 734, 542 }, { 684, 540 } };
+static const short GAPE[][2] = { { 640, 474 }, { 800, 500 }, { 800, 511 }, { 640, 485 } };
+static const short THROAT[][2] = { { 704, 520 }, { 668, 556 }, { 626, 580 }, { 598, 640 }, { 590, 720 }, { 606, 800 },
+	{ 640, 870 }, { 600, 870 }, { 566, 780 }, { 560, 680 }, { 580, 600 }, { 630, 550 } };
+static const short BROW[][2] = { { 536, 372 }, { 700, 380 }, { 704, 392 }, { 640, 388 }, { 560, 392 } };
+static const short F1[][2] = { { 330, 640 }, { 380, 610 }, { 384, 618 }, { 336, 650 } };
+static const short F2[][2] = { { 320, 740 }, { 372, 712 }, { 376, 720 }, { 326, 750 } };
+static const short F3[][2] = { { 420, 690 }, { 470, 662 }, { 474, 670 }, { 426, 700 } };
+static const short F4[][2] = { { 400, 800 }, { 452, 772 }, { 456, 780 }, { 406, 810 } };
+static const short F5[][2] = { { 500, 760 }, { 548, 734 }, { 552, 742 }, { 506, 770 } };
+static const poly_t FEATHERS[] = { POLY(F1), POLY(F2), POLY(F3), POLY(F4), POLY(F5) };
+
+static bool in_circle(int x, int y, int cx, int cy, int r)
 {
-	if (px < x || px >= x + w || py < y || py >= y + h)
-		return false;
-	int cx = px < x + r ? x + r : px >= x + w - r ? x + w - r - 1 : px;
-	int cy = py < y + r ? y + r : py >= y + h - r ? y + h - r - 1 : py;
-	return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r;
+	return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r;
 }
 
-// The color at one point of the 1024 grid, or -1 outside the hexagon
+// Even-odd rule: a ray to the left crosses the outline an odd number of times
+static bool in_poly(int x, int y, poly_t g)
+{
+	bool in = false;
+	for (uint8_t i = 0, j = (uint8_t)(g.n - 1); i < g.n; j = i++) {
+		int x1 = g.p[j][0], y1 = g.p[j][1], x2 = g.p[i][0], y2 = g.p[i][1];
+		if ((y1 > y) == (y2 > y))
+			continue;
+		// x < the edge's x at y, multiplied out so the sign of y2 - y1 keeps the comparison's sense
+		int lhs = (x - x1) * (y2 - y1), rhs = (x2 - x1) * (y - y1);
+		if (y2 > y1 ? lhs < rhs : lhs > rhs)
+			in = !in;
+	}
+	return in;
+}
+
+// The color at one point of the 1024 grid, or -1 outside the badge
 static int mark_color(int X, int Y, bool mono, bool small)
 {
+	static const poly_t head = POLY(HEAD), body = POLY(BODY), upper = POLY(UPPER), upper_shade = POLY(UPPER_SHADE),
+		lower = POLY(LOWER), gape = POLY(GAPE), throat = POLY(THROAT), brow = POLY(BROW);
 	color_t ink = ui_col.fg, paper = ui_col.bg;
-	int ax = X > 512 ? X - 512 : 512 - X, ay = Y > 512 ? Y - 512 : 512 - Y;
-	if (ay * 1000 + ax * 577 > 482000 || ax > 417)
+	int d2 = (X - 512) * (X - 512) + (Y - 512) * (Y - 512);
+	if (d2 > 417 * 417)
 		return -1;
-	// Radio: antenna and side knob, body, display, speaker slits and the key
-	color_t body = mono ? paper : CREAM, det = mono ? ink : BROWN, scr = mono ? ink : AMBER;
-	if (in_rrect(X, Y, 434, 193, 37, 311, 18) || in_rrect(X, Y, 553, 441, 46, 74, 14) || in_rrect(X, Y, 397, 482, 230, 370, 46)) {
-		if (in_rrect(X, Y, 448, 532, 129, 63, 7))
-			return scr;
-		if (in_rrect(X, Y, 436, 519, 152, 89, 11))
-			return det;
-		for (int i = 0; i < 3; i++)
-			if (in_rrect(X, Y, 436, 652 + 37 * i, 152, 15, 7))
-				return det;
-		if ((X - 512) * (X - 512) + (Y - 800) * (Y - 800) <= 23 * 23)
-			return det;
-		return body;
+	if (d2 >= 389 * 389)
+		return mono ? (small ? ink : d2 >= 403 * 403 ? ink : paper) : GOLD;
+	if (in_circle(X, Y, 720, 424, 12) && in_circle(X, Y, 726, 424, 12))
+		return mono ? ink : DARK;		// the nostril
+	if (in_poly(X, Y, upper))
+		return mono ? paper : in_poly(X, Y, upper_shade) ? BEAK_SHADE : GOLD;
+	if (in_poly(X, Y, gape))
+		return mono ? ink : DARK;
+	if (in_poly(X, Y, lower))
+		return mono ? paper : BEAK_SHADE;
+	if (in_poly(X, Y, head)) {
+		if (in_poly(X, Y, brow))
+			return mono ? paper : SHADE;
+		// the eye, its top hidden under the brow: a dark ring, the yellow iris, the pupil
+		if (in_circle(X, Y, 604, 410, 30) && Y >= 388)
+			return in_circle(X, Y, 608, 412, 13) || mono ? (mono ? ink : DARK) :
+				in_circle(X, Y, 604, 410, 24) ? GOLD : DARK;
+		for (size_t i = 0; i < sizeof FEATHERS / sizeof FEATHERS[0]; i++)
+			if (in_poly(X, Y, FEATHERS[i]))
+				return mono ? ink : SHADE;
+		if (in_poly(X, Y, throat))
+			return mono ? paper : SHADE;
+		if (in_poly(X, Y, body))
+			return mono ? ink : BROWN;
+		return mono ? paper : WHITE;
 	}
-	// Signal arcs, within 42 degrees of horizontal either side of the antenna, centered 452,286
-	static const short ring[2][3][2] = { { { 76, 22 }, { 122, 20 }, { 168, 18 } }, { { 120, 60 }, { 0, 0 }, { 0, 0 } } };
-	int dx = X - 452, dy = Y - 286, d2 = dx * dx + dy * dy, ady = dy < 0 ? -dy : dy, adx = dx < 0 ? -dx : dx;
-	if (ady * 100 <= adx * 90) {
-		for (int i = 0; i < 3; i++) {
-			int r = ring[small][i][0], hw = ring[small][i][1] / 2;
-			if (r && d2 >= (r - hw) * (r - hw) && d2 <= (r + hw) * (r + hw))
-				return mono ? paper : PEACH;
-		}
-	}
-	if (mono)
-		return ink;
-	// Skyline: a sawtooth roof, two chimneys, in a darker orange than the hexagon
-	if (X >= 30 && X < 994) {
-		int roof = 490 - 120 * ((X - 30) % 241) / 241;
-		if (Y >= roof || (X >= 678 && X < 762 && Y >= 230 && Y < 260) || (X >= 690 && X < 750 && Y >= 250) ||
-		    (X >= 223 && X < 267 && Y >= 270))
-			return SKY;
-	}
-	return ORANGE;
+	if (in_poly(X, Y, body))
+		return mono ? ink : BROWN;
+	return mono ? ink : NAVY;
 }
 
-// r = the hexagon's radius in pixels (the mark is 1.73 r wide and 2 r tall), centered on cx, cy
+// r = the mark's half height in pixels (the badge is 1.73 r across, so it fits where the old 1.73 r x 2 r mark did),
+// centered on cx, cy
 static void draw_mark(int cx, int cy, int r)
 {
 	bool mono = gfx_bpp() == 1, small = mono && r < 26;
@@ -922,7 +964,7 @@ static int wordmark_text(const font_t *f, int x, int y)
 	char first[WORDMARK_SPLIT + 1];
 	memcpy(first, WORDMARK, WORDMARK_SPLIT);
 	first[WORDMARK_SPLIT] = '\0';
-	x = gfx_text(f, x, y, first, gfx_bpp() == 1 ? ui_col.fg : AMBER) + 1;
+	x = gfx_text(f, x, y, first, gfx_bpp() == 1 ? ui_col.fg : GOLD) + 1;
 	return gfx_text(f, x, y, WORDMARK + WORDMARK_SPLIT, ui_col.fg);
 }
 
@@ -1013,7 +1055,7 @@ void ui_draw_splash(const char *board_name, const char *version, const char *lin
 		y += row_h;
 	} else
 		y += draw_wordmark(wf, y);
-	gfx_hline(w / 2 - w / 6, y + gap / 2, w / 3, gfx_bpp() == 1 ? ui_col.fg : ORANGE);
+	gfx_hline(w / 2 - w / 6, y + gap / 2, w / 3, gfx_bpp() == 1 ? ui_col.fg : GOLD);
 	y += gap;
 	if (n_lines > 0) {
 		y += gap;
