@@ -1,3 +1,22 @@
+# DM32-Eagle
+
+**DM32-Eagle is firmware for the Baofeng DM-32UV, based on [RadioFoundry](https://github.com/radiofoundry/radiofoundry), MIT licensed.**
+It is not an official RadioFoundry release. Please report problems with DM32-Eagle in
+[this repository's issues](https://github.com/eaglemark/DM32-Eagle/issues), not to the RadioFoundry project.
+
+What DM32-Eagle adds:
+
+| Area | Where | Status |
+|---|---|---|
+| Home screen layout for the DM-32UV's 240x320 color display | `core/ui/` | Planned |
+| More color themes | `core/ui/`, `core/settings/` | Planned |
+| Cross-platform programming software (Windows, macOS, Linux) | [`cps/`](cps/README.md) | First version |
+
+RadioFoundry's README follows. The copyright and license notices of RadioFoundry and its authors stay in place
+([LICENSE](LICENSE), [AUTHORS](AUTHORS), [CONTRIBUTORS](CONTRIBUTORS), [FORKING.md](FORKING.md)).
+
+---
+
 # RadioFoundry
 
 **English** · [简体中文](README.zh.md)

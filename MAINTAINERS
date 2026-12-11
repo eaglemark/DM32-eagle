@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DM32-Eagle contributors
+#
+# DM32-Eagle's maintainers, shown on the radio's About page (tools/gen_about.py reads the lines below; # lines are
+# comments). One per line: "Name [CALLSIGN] <email>"; the email is not shown on the radio.
+#
+# RadioFoundry's authors and maintainers stay in AUTHORS and CONTRIBUTORS, as its license asks (FORKING.md).
+eaglemark
