@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 /* Copyright (c) 2026 The RadioFoundry Authors */
+/* Copyright (c) 2026 DM32-Eagle contributors */
 /* Layout and components. Values come from tokens.css; this file holds structure only. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -775,3 +776,30 @@ abbr.gl:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; bo
 /* Practice mode: the simulated radio's screen and the user's hands (app.js simRadioPanel) */
 .sim-radio { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: 0 0 var(--space-3); }
 .sim-radio .btn { padding: 0.25em 0.75em; font-size: 0.9em; }
+
+/* The Codeplug Editor's Colors and Home Layout tabs (editor/customview.js): the form, and Home's preview beside it.
+   The preview is the radio's 240 x 320 screen at 1.25 times; its colors are the codeplug's, so none come from tokens */
+.custom-tab { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+@media (min-width: 900px) { .custom-tab { grid-template-columns: minmax(0, 1fr) auto; } }
+.custom-side { position: sticky; top: var(--space-4); }
+.custom-form .color-row { display: grid; grid-template-columns: 10rem 3rem 7rem minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-3); margin-block: var(--space-2); }
+.color-row label { font-weight: 600; }
+.color-row input[type="text"] { inline-size: 7rem; font-family: var(--mono, monospace); }
+.color-row .ed-err { grid-column: 2 / -1; }
+.color-row input[type="color"] { inline-size: 3rem; block-size: 2rem; padding: 0; border: 1px solid var(--border); }
+.layout-area { margin-block: var(--space-4); }
+.layout-rows select { max-inline-size: 14rem; }
+.ed-row-actions { white-space: nowrap; }
+.home-preview { inline-size: 300px; block-size: 400px; display: flex; flex-direction: column; overflow: hidden;
+	border: 6px solid #222; border-radius: 6px; font-family: system-ui, sans-serif; line-height: 1.2; }
+.home-preview > * { padding-inline: 6px; }
+.hp-strip { display: flex; justify-content: space-between; font-size: 13px; padding-block: 3px; }
+.hp-main { padding-block: 4px; }
+.hp-row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-block-size: 1.2em; }
+.hp-split { display: flex; justify-content: space-between; }
+.hp-sep { block-size: 1px; padding: 0; margin-inline: 6px; }
+.hp-activity { flex: 1 1 auto; padding-block: 6px; font-size: 13px; }
+.hp-pill { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-block-end: 4px; }
+.hp-calls { display: flex; gap: 6px; align-items: center; font-size: 12px; padding-block: 4px; }
+.hp-focus { font-size: 13px; padding-block: 3px; }
+.hp-hint { display: flex; justify-content: space-between; font-size: 12px; padding-block: 4px; }

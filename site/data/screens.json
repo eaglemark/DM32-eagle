@@ -64,6 +64,19 @@
     "DMR"
    ]
   },
+  "home_custom_colors": {
+   "group": "home",
+   "needs": [
+    "UI_CUSTOM",
+    "UI_COLOR"
+   ]
+  },
+  "home_custom_layout": {
+   "group": "home",
+   "needs": [
+    "UI_CUSTOM"
+   ]
+  },
   "home_dmr_lastheard": {
    "group": "home",
    "needs": [

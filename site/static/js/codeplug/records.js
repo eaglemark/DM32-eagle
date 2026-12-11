@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // The open-firmware codeplug's records (docs/spec/open-firmware-cps.md 7.2-7.3), decoded into plain objects and
 // encoded back. An encoder writes only the fields it owns onto the record as stored, so vendor bytes and flags no
 // field covers survive an edit. Addresses are image addresses (image.js). References between records (a channel's
@@ -10,6 +11,7 @@ import {
 	getFreq, putFreq, getBcdId, putBcdId, getTone, putTone, getName, putName, getCoord, coordBytes, u16, put16,
 } from "./fields.js";
 import { decodeArea, getKey, getRecord, sameRecord, recordValid, putKeys, keyValid, KEYS, RECORD_KEYS } from "./kv.js";
+import { getCustom, putCustom } from "./custom.js";
 
 export const LIMITS = {
 	channels: 1024, zones: 68, zoneChannels: 80, contacts: 1024, rxLists: 76, rxListContacts: 32,
@@ -326,6 +328,7 @@ export function decodeGeneral(b) {
 		bootLine2: getName(b, BOOT_TEXT + 16, 16),
 		...Object.fromEntries(KEYS.map((row) => [row.name, getKey(kv, row)])),
 		...Object.fromEntries(RECORD_KEYS.map((row) => [row.name, getRecord(kv, row)])),
+		...getCustom(kv),
 	};
 }
 
@@ -353,4 +356,5 @@ export function encodeGeneral(s, b) {
 		if (!sameRecord(was[row.name], v) && (v === null || recordValid(row, v))) vals[row.name] = v;
 	}
 	if (Object.keys(vals).length) putKeys(b, vals);
+	putCustom(b, s, was);	// DM32-Eagle's colors and Home layout (custom.js)
 }

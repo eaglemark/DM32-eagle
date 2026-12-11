@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // The Codeplug Editor page: a codeplug from a file or a radio, edited in tables and forms, saved to a file or
 // written back to the radio. Everything runs in the page; the codeplug never leaves it unless the user puts it in a
 // bug report (report.js). The working codeplug is kept in this browser (IndexedDB) so a reload doesn't lose edits.
@@ -21,6 +22,7 @@ import { Grid } from "./grid.js";
 import { History } from "./undo.js";
 import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey } from "./views.js";
 import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js";
+import { colorsTab, layoutTab } from "./customview.js";
 import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js";
 import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js";
 import { extensions } from "./extensions.js";
@@ -29,7 +31,7 @@ import * as diag from "../diag.js";
 import { initReporting, reportedLine } from "../report.js";
 import { updateFor } from "../flasher/version.js";
 
-const TABS = ["radio", "channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems", "iddb", "problems"];
+const TABS = ["radio", "channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "colors", "layout", "systems", "iddb", "problems"];
 const TABLE_MAX = { channels: LIMITS.channels, zones: LIMITS.zones, contacts: LIMITS.contacts, rxLists: LIMITS.rxLists, dtmfContacts: LIMITS.dtmfContacts, aprs: LIMITS.aprs };
 
 const S = {
@@ -183,6 +185,8 @@ function renderView(p) {
 	if (tab === "radio") return view.replaceChildren(radioTab());
 	if (tab === "iddb") return view.replaceChildren(extensions.iddbTab(api()));
 	if (tab === "systems") return view.replaceChildren(systemsTab(api(), features()));
+	if (tab === "colors") return view.replaceChildren(colorsTab(api()));
+	if (tab === "layout") return view.replaceChildren(layoutTab(api()));
 	if (tab === "problems") return view.replaceChildren(problemsTab(p));
 	// a table: keep the grid (focus, sort, selection) when only its rows changed
 	if (S.grid && S.grid.table === tab) {
@@ -555,6 +559,9 @@ function sigPlay(rec, btn, t) {
 
 // --- Problems tab ---
 
+// A problem's parameters with the ones that name a thing (an editor.* key) worded
+const wordParams = (p) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === "string" && v.startsWith("editor.") ? t(v) : v]));
+
 function problemsTab(p) {
 	if (!p.length) return notice(t("editor.problems.none"), "ok");
 	const rows = p.map((x) => {
@@ -564,7 +571,7 @@ function problemsTab(p) {
 			S.grid?.g.focusRow(x.item);
 		}, { quiet: true }) : button(t("editor.problems.show"), () => show(x.table === "general" ? "radio" : x.table), { quiet: true });
 		return h("tr", {}, h("td", {}, h("span", { class: `badge ${x.level === "error" ? "badge-bad" : "badge-testing"}` }, t(`editor.level.${x.level}`))),
-			h("td", {}, what), h("td", {}, t(`editor.problem.${x.code}`, { ...x.params, field: x.field ? t(`editor.field.${x.field}`) : "" })), h("td", {}, go));
+			h("td", {}, what), h("td", {}, t(`editor.problem.${x.code}`, { ...wordParams(x.params), field: x.field ? t(`editor.field.${x.field}`) : "" })), h("td", {}, go));
 	});
 	return h("div", { class: "table-wrap" }, h("table", { class: "data" }, h("tbody", {}, ...rows)));
 }

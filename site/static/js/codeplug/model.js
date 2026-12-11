@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // The editing model: a whole codeplug as plain objects. Records keep their number (channel 1..1024, contact
 // 1..1024, list 1..76, DTMF contact 1..63, APRS configuration 1..8) so an edit rewrites only what changed. References
 // are the referenced objects themselves, so deleting or renumbering a record can't leave a reference pointing at the
@@ -17,6 +18,7 @@ import {
 import { parseTone, nameBytes } from "./fields.js";
 import { readHeader } from "./iddb.js";
 import { decodeArea, keyValid, recordValid, KEYS, RECORD_KEYS } from "./kv.js";
+import { colorsValid, layoutValid, lowContrast, AREAS, FIELDS, MAX_ROWS } from "./custom.js";
 import { decodeModes, encodeModes, syncModes, removeModes, validateModes, MODE_LIMITS } from "./channelmodes.js";
 
 const REFS = ["contact", "rxList", "aprs"];
@@ -328,6 +330,20 @@ export function validate(m, { bands = null, features = null } = {}) {
 	}
 	// an area of a version the editor doesn't know reads as empty and is never written: a value set here is lost
 	if ((areaKeys.length || recKeys.length) && m.base && decodeArea(m.base.bytes).state === "newer") warn("general", null, (areaKeys[0] || recKeys[0]).name, "settings_area_newer");
+	// DM32-Eagle's colors and Home layout (custom.js): problems shown on their own tabs
+	if (g.uiColors != null) {
+		if (!colorsValid(g.uiColors)) err("colors", null, null, "colors_invalid");
+		else for (const [f, b, r] of lowContrast(g.uiColors)) {
+			warn("colors", null, null, "low_contrast", { text: `editor.colors.name.${f}`, bg: `editor.colors.name.${b}`, ratio: r.toFixed(1) });
+		}
+	}
+	if (g.homeLayout != null) {
+		if (!layoutValid(g.homeLayout)) err("layout", null, null, "layout_invalid", { max: MAX_ROWS });
+		else if (g.homeLayout.some((r) => r.area >= AREAS.length || r.field >= FIELDS.length)) warn("layout", null, null, "layout_unknown");
+	}
+	if ((g.uiColors != null || g.homeLayout != null) && m.base && decodeArea(m.base.bytes).state === "newer") {
+		warn(g.uiColors != null ? "colors" : "layout", null, null, "custom_area_newer");
+	}
 
 	const counts = [["channels", LIMITS.channels], ["contacts", LIMITS.contacts], ["rxLists", LIMITS.rxLists],
 		["zones", LIMITS.zones], ["dtmfContacts", LIMITS.dtmfContacts], ["aprs", LIMITS.aprs]];

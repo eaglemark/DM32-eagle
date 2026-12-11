@@ -55,7 +55,7 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 |---|---|---|---|---|
 | Brightness | 10 to 100 %, steps of 10 | 100 % | Backlight brightness. Also in quick settings, tile 9 | Works |
 | Backlight Dim/Off | 5s/20s, 10s/40s, 30s/2m, 1m/4m, 2m/8m, 10s/dim, 30s/dim, 1m/dim, 2m/dim, Never | 30s/2m (30s/dim on a radio made for vehicle power: [radio notes](23-radios.md)) | Without a key press, the backlight dims to a fifth after the first time and goes off after the second. The "dim" choices dim and never go off | Works |
-| Theme | Dark, Light, High contrast, Night (red), Custom | Dark | The screen colors. Night (red) uses only shades of red on black, so your eyes stay adapted to the dark; RX, TX and warnings differ by brightness and their word, not color. Custom uses the colors you set on the DM32-Eagle CPS's Colors tab, and looks like Dark until you set them. The power-on screen keeps its own colors. Not on radios with a monochrome screen | Works |
+| Theme | Dark, Light, High contrast, Night (red), Custom | Dark | The screen colors. Night (red) uses only shades of red on black, so your eyes stay adapted to the dark; RX, TX and warnings differ by brightness and their word, not color. Custom uses the colors you set in the Codeplug Editor ([Custom colors and Home layout](#custom-colors-and-home-layout)), and looks like Dark until you set them. The power-on screen keeps its own colors. Not on radios with a monochrome screen | Works |
 | Highlight color | Default, Red, Orange, Yellow, Teal, Light blue, Purple, Pink | Default | The color of the selected row or tile and of the channel number on Home. Not in the Night theme, which is always red. Not on radios with a monochrome screen | Works |
 | Filled status bar | On, Off | On | Fills the top status line with the highlight color (light gray with Default, white in the high-contrast theme, bright red in Night) and draws its text black. Not on radios with a monochrome screen | Works |
 | Large text | On, Off | Off | Home shows only the status line, the channel and the talk target, large | Works |
@@ -250,6 +250,26 @@ sound** (the permit beep at the start, the call end beep at the end and when idl
   The FM start tone on the speaker comes from the radio's own tone sidetone where it has one: you hear the tone that
   goes on air, as it goes. Without that, such a radio has no FM start tone on the speaker.
 - Output Default always plays the radio's own tone, whatever the chain says: pick Speaker, On air or both to use it.
+
+## Custom colors and Home layout
+
+DM32-Eagle adds two tabs to the Codeplug Editor (in the DM32-Eagle CPS app and on the site). Both are saved in the
+codeplug, so **Write to Radio** sends them, and the radio applies them as soon as the write ends. Firmware without
+the feature ignores them.
+
+- **Colors** sets the thirteen colors of the Custom theme. Pick a starting point (Dark, Light, High contrast, Night,
+  Navy or Amber) and change any color with its picker or as `#RRGGBB`. The preview beside the list shows Home in
+  those colors. The editor warns, there and on the Problems tab, when text is hard to read on its background. To use
+  the colors, select **Settings > Display > Theme > Custom** on the radio. The screen shows 16 colors at a time, so
+  close shades can look the same on the radio.
+- **Home Layout** chooses what Home shows. The **Main area** replaces the zone, channel, talk group and details
+  lines; the **Activity area, while idle** replaces the "Last activity" line while the radio isn't receiving or
+  transmitting. Add up to 16 rows in all, and give each a field (channel name, frequencies, mode, power, battery and
+  others), a size, a color and an alignment. **Start from Built-in Rows** fills the Main area with the radio's own
+  four lines, so you can add to them. An area with no rows keeps the built-in content. Home ignores the layout in
+  large text, in dual watch and on the DMR call screen.
+
+The full description is in [ui-custom.md](../spec/ui-custom.md).
 
 ## Factory reset
 

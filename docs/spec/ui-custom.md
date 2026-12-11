@@ -41,7 +41,7 @@ Thirteen colors, RGB565, u16 little endian each, in this order:
 | 16 | Focus | The focused list row and tile |
 | 18 | Hint row | The hint row's background |
 | 20 | Privacy | Encrypted calls |
-| 22 | Pill text | The word on the TX and RX pills |
+| 22 | Pill text | The word on the TX pill (the RX pill's is black) |
 | 24 | Idle pill text | The word on the idle pill |
 
 - The colors apply when **Settings > Display > Theme** is **Custom**. With the key absent, Custom shows the dark
