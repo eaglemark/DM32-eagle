@@ -26,7 +26,7 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "io.github.eaglemark.dm32eagle.cps",
+    "appId": "io.github.eaglemark.dm32-eagle.cps",
     "productName": "DM32-Eagle CPS",
     "files": [
       "src/**",
@@ -76,7 +76,9 @@
         "AppImage",
         "deb"
       ],
-      "category": "HamRadio"
+      "category": "HamRadio",
+      "maintainer": "DM32-Eagle contributors",
+      "description": "Programming software for DM32-Eagle radios: Windows, macOS and Linux"
     },
     "artifactName": "dm32-eagle-cps-${version}-${os}-${arch}.${ext}",
     "publish": [
@@ -86,5 +88,9 @@
         "repo": "DM32-Eagle"
       }
     ]
+  },
+  "author": {
+    "name": "DM32-Eagle contributors",
+    "url": "https://github.com/eaglemark/DM32-Eagle"
   }
 }
