@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
+# Copyright (c) 2026 DM32-Eagle contributors
 #
 # The feature checklist (tests/hil/README.md, "Bring-up mode"): one table per feature, never a column per radio. The
 # tests say which feature they check (@pytest.mark.feature("<id>")), so this file lists no tests. A radio's state for
@@ -543,6 +544,12 @@ spec = "docs/testing/backlight-curve.md"
 switch = "UI_COLOR"
 hardware = "a color display"
 spec = "docs/spec/ui.md"
+
+[feature.ui_custom]
+switch = "UI_CUSTOM"
+hardware = "a display"
+spec = "docs/spec/ui-custom.md"
+manual = "Write custom colors and a Home layout from the Codeplug Editor, select Settings > Display > Theme > Custom, and check that Home shows the colors and the rows"
 
 [feature.font_xl]
 switch = "FONT_XL"

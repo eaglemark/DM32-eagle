@@ -2315,7 +2315,9 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 }
 #endif
 
-static void draw_activity(const radio_view_t *v, const ui_state_t *s);
+// Draws the activity area; true when the area is idle rows' to draw (CONFIG_UI_CUSTOM), which the caller draws
+// after it returns, so their frames never stack on draw_activity's
+static bool draw_activity(const radio_view_t *v, const ui_state_t *s);
 #if CONFIG_UI_CUSTOM
 // --- Home's rows from the programming software (DM32-Eagle, docs/spec/ui-custom.md 3) ---
 
@@ -2478,6 +2480,13 @@ static int hrow_draw_all(const radio_view_t *v, const ui_state_t *s, const ui_ho
 	return y;
 }
 
+// The idle rows in the activity area when draw_activity said they are due
+static void draw_idle_rows(const radio_view_t *v, const ui_state_t *s, bool due)
+{
+	if (due)
+		hrow_draw_all(v, s, ui_home_layout(), UI_HOME_AREA_IDLE, ui_layout.activity_y, ui_layout.hint_y, true);
+}
+
 // Home's main rows in place of the built-in lines, then the separator and the activity area below them, which keeps
 // room for two lines (a medium and a small one) whatever the rows ask (3.1)
 static void draw_home_rows(const radio_view_t *v, const ui_state_t *s, const ui_home_layout_t *l)
@@ -2492,14 +2501,22 @@ static void draw_home_rows(const radio_view_t *v, const ui_state_t *s, const ui_
 	hrow_draw_all(v, s, l, UI_HOME_AREA_MAIN, L->strip_h, y_end, true);
 	L->activity_y = y + 2;
 	L->activity_h = L->hint_y - L->activity_y;
-	draw_activity(v, s);
+	draw_idle_rows(v, s, draw_activity(v, s));
 	*L = was;
+}
+#else
+static void draw_idle_rows(const radio_view_t *v, const ui_state_t *s, bool due)
+{
+	(void)v;
+	(void)s;
+	(void)due;
 }
 #endif
 
-static void draw_activity(const radio_view_t *v, const ui_state_t *s)
+static bool draw_activity(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
+	bool idle_rows = false;
 	const font_t *big = L->medium, *sm = L->small;
 	int w = gfx_width();
 	int y = L->activity_y;
@@ -2606,7 +2623,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 #if CONFIG_UI_CUSTOM
 		// Idle rows from the programming software (ui-custom.md 3.1), after what transmit waits for and the hunt
 		if (!v->monitor && ui_home_area_used(ui_home_layout(), UI_HOME_AREA_IDLE)) {
-			hrow_draw_all(v, s, ui_home_layout(), UI_HOME_AREA_IDLE, y, L->hint_y, true);
+			idle_rows = true;	// the caller draws them (draw_idle_rows)
 			break;
 		}
 #endif
@@ -2648,6 +2665,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 			gfx_text(sm, 0, y + sm->h, TR(ACTIVITY_STATE_SQUELCH_OPEN, "Squelch open"), ui_col.warn);
 		break;
 	}
+	return idle_rows;
 }
 
 static const char *home_hint(const radio_view_t *v, const ui_state_t *s)
@@ -2785,7 +2803,7 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 			draw_chips(v, s);
 			if (ui_layout.sep_y >= 0)
 				gfx_hline(0, ui_layout.sep_y, gfx_width(), ui_col.line);
-			draw_activity(v, s);
+			draw_idle_rows(v, s, draw_activity(v, s));
 		}
 	}
 	ui_draw_banner(s);

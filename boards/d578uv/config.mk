@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
+# Copyright (c) 2026 DM32-Eagle contributors
 # AT-D578UV feature defaults (config/features.mk lists them all). Bring-up state: the
 # bring-up records. RAM is the limit: 96 KB, no CCM
 # DMR runs through the SCT3258 baseband, which carries its own vocoder and plays the voice to the codec itself
@@ -49,12 +50,14 @@ BOARD_UNSUPPORTED += FONT_XL	# the 160x128 panel is too small for the large font
 BOARD_UNSUPPORTED += VIBRATE	# no vibration motor (a mobile)
 # Left out of tools/ci.sh's maximal configuration: what doesn't fit the RAM with DMR on (above). The USB network adapter
 # and everything that runs on it (about 30 KB together), zone sharing (about 6 KB there), Tier III trunking, P25
-# trunking and Phase 2 on it, satellite tracking, signaling tones and voice capture (off by default, a bench tool; about 330 bytes)
+# trunking and Phase 2 on it, satellite tracking, signaling tones and voice capture (off by default, a bench tool; about 330 bytes),
+# and DM32-Eagle's custom colors and Home layout (about 120 bytes; the default build has them)
 MAXIMAL_SKIP := USB_NETWORK NET_PPP DMR_IP_GATEWAY NET_TCP NET_KISS NET_HTTP NET_HTTP_GZIP NET_WEBCTL NET_RIGCTL \
 	NET_APRSIS MDNS TFTP TFTP_IDDB SNMP DMR_CONTROL_STATION ZONE_SHARE APRS_RX APRS_IGATE DMR_TRUNK DMR_TRUNK_TX \
-	DMR_TRUNK_SUPL DMR_TRUNK_GW P25_TRUNK P25_PHASE2 SATELLITE_TLE SIG_TONES VOICE_CAPTURE
-# (those two follow the debug link and beeps by default, so the maximal configuration turns them off by name)
-MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n CONFIG_SIG_TONES=n
+	DMR_TRUNK_SUPL DMR_TRUNK_GW P25_TRUNK P25_PHASE2 SATELLITE_TLE SIG_TONES VOICE_CAPTURE UI_CUSTOM
+# (those two follow the debug link and beeps by default, and UI_CUSTOM is on by default, so the maximal configuration
+# turns them off by name)
+MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n CONFIG_SIG_TONES=n CONFIG_UI_CUSTOM=n
 # What the hardware can do but this radio's driver or glue doesn't yet
 BOARD_NOT_WRITTEN += HOTSPOT	# needs the voice frames on the MCU: the baseband's frame bypass isn't written
 BOARD_NOT_WRITTEN += HOTSPOT_SPLIT	# needs the hotspot (above)
