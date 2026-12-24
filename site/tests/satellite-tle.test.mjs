@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -247,8 +248,9 @@ test("accepts bulletin satellites with manually supplied frequency profiles", ()
 		now: new Date("2026-11-14T00:00:00Z"), profiles: [profile],
 	});
 	assert.deepEqual(bundle.profiles, [profile]);
-	assert.throws(() => buildTleBundle(catalog, [99001], { profiles: [] }), /enter valid RX/);
+	// the sample's fixed date, like the checks above: the clock's would put the TLE past the 30-day age limit
+	assert.throws(() => buildTleBundle(catalog, [99001], { now: new Date("2026-11-14T00:00:00Z"), profiles: [] }), /enter valid RX/);
 	assert.throws(() => buildTleBundle(catalog, [99001], {
-		profiles: [{ ...profile, tx_hz: 1000000000 }],
+		now: new Date("2026-11-14T00:00:00Z"), profiles: [{ ...profile, tx_hz: 1000000000 }],
 	}), /enter valid RX/);
 });
