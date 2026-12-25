@@ -236,14 +236,10 @@ jobs:
         run: |
           set -eu
           TAG="${GITHUB_REF_NAME}"
-          NOTES="Firmware images for the radios listed below, without the AMBE codec, and rfoundry for Linux, macOS and
-          Windows. Flash with: rfoundry flash --release ${TAG}. rfoundry keeps the codec already in your radio when
-          that is known to be safe, or writes it from your radio's stock firmware file (--stock). See
-          docs/user/02-installing.md."
           # a beta tag (bN) is a pre-release: the site's default install (the latest release) skips it
           PRE=""
           if python3 tools/release_version.py prerelease "$TAG"; then PRE=--prerelease; fi
           gh release view "$TAG" > /dev/null 2>&1 || \
-            gh release create "$TAG" --verify-tag $PRE --generate-notes --title "DM32-Eagle $TAG" --notes "$NOTES" || \
+            gh release create "$TAG" --verify-tag $PRE --generate-notes --title "DM32-Eagle $TAG" --notes-file .github/release-notes.md || \
             gh release view "$TAG" > /dev/null   # created meanwhile by the manual workflow or cps.yml
           gh release upload "$TAG" out/* --clobber

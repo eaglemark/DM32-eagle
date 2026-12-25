@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
+# Copyright (c) 2026 DM32-Eagle contributors
 #
 # The user manual (docs/dev/release.md): check the doc links, build the PDF from docs/user with pandoc and typst,
 # and on a v* tag attach it to the GitHub release (created when missing). Independent of the firmware build. Pull
@@ -87,7 +88,7 @@ jobs:
           PRE=""
           if python3 tools/release_version.py prerelease "$TAG"; then PRE=--prerelease; fi
           if ! gh release view "$TAG" > /dev/null 2>&1; then
-            gh release create "$TAG" --verify-tag $PRE --generate-notes --title "RadioFoundry $TAG" \
-              --notes "Firmware images (without the AMBE codec), rfoundry and the user manual. Flash with: rfoundry flash --release ${TAG} (docs/user/02-installing.md)."
+            gh release create "$TAG" --verify-tag $PRE --generate-notes --title "DM32-Eagle $TAG" \
+              --notes-file .github/release-notes.md
           fi
           gh release upload "$TAG" "$MANUAL_PDF" --clobber

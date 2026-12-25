@@ -94,6 +94,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          submodules: false
+          sparse-checkout: .github
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -111,6 +115,6 @@ jobs:
           case "$TAG" in *b[0-9]*) PRE=--prerelease ;; esac
           gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1 || \
             gh release create "$TAG" --repo "$REPO" --verify-tag $PRE --title "DM32-Eagle $TAG" \
-              --notes "DM32-Eagle firmware images and CPS installers. Based on RadioFoundry, MIT licensed." || \
+              --notes-file .github/release-notes.md || \
             gh release view "$TAG" --repo "$REPO" > /dev/null   # created meanwhile by release.yml
           gh release upload "$TAG" dist/* --repo "$REPO" --clobber
