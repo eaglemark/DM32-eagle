@@ -86,7 +86,7 @@ by the UI simulator (`make -C tests/host ui-gallery`).</sub>
 
 ● done&nbsp;&nbsp; ◐ partly, or only in the linked pull request so far&nbsp;&nbsp; ○ not yet
 
-- **Releases** carry firmware for the supported radios (without the codec), `rfoundry` for Windows, macOS and Linux,
+- **Releases** carry firmware for the supported radios (without the codec), `rfoundry` for Windows and Linux,
   and the user manual as a PDF. Nothing to build: install with the [web installer](https://radiofoundry.org/flash/index.html), or see [Installing](docs/user/02-installing.md).
 - **What has been checked on the air**, per feature and per radio: [on-air coverage](docs/testing/on-air-coverage.md)
   and the [feature matrix](docs/feature-matrix.md#checked-on-each-radio). "Host-tested" means it works against

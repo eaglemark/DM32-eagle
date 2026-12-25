@@ -4,7 +4,7 @@
 
 A release is a git tag on main named for its year and month (`v26.11`, below) and a GitHub release that carries,
 for each releasable radio, the firmware image **without the AMBE codec**, its manifest, `SHA256SUMS`, the `rfoundry`
-flashing tool as single-file executables for Linux, macOS and Windows, and the user manual as a PDF. Users never
+flashing tool as single-file executables for Linux and Windows, and the user manual as a PDF. Users never
 build firmware: `rfoundry` downloads the image, checks it, and either keeps the codec already in the radio or writes
 the codec from the user's own stock firmware file ([tools/rfoundry/README.md](../../tools/rfoundry/README.md)).
 
@@ -76,7 +76,7 @@ edit them into a short list of what changed for users.
 | `rfoundry-<board>-<version>.bin` | The raw image `make BOARD=<board>` built, linked for the board's application base. No codec. A board with a BL2 releases `rfoundry_<board>_install.bin`, the BL2 then the application; `tools/release.py` refuses the application alone |
 | `rfoundry-<board>-<version>.json` | Its manifest (below) |
 | `rfoundry-<board>-<version>.bin.rfsig` | With `--sign-key`: the FOTA signature of its application ([fota.md](../spec/fota.md) section 8), made on a maintainer's machine, never in CI |
-| `rfoundry-<version>-<os>-<arch>[.exe]` | rfoundry, one file per system: `linux-x86_64`, `macos-arm64`, `macos-x86_64`, `windows-x86_64` |
+| `rfoundry-<version>-<os>-<arch>[.exe]` | rfoundry, one file per system: `linux-x86_64`, `windows-x86_64` |
 | `SHA256SUMS` | SHA-256 of every file above |
 | `RadioFoundry-manual-<version>.pdf` | The user manual (the manual workflow) |
 
@@ -225,7 +225,7 @@ never handles the key. Updates of a radio that runs RadioFoundry need no stock f
 | Job | Does |
 |---|---|
 | `firmware (<toolchain>)` | One job per toolchain: `firmware (Arm)` and `firmware (C-SKY)`. Sets up the pinned compiler with `.github/actions/toolchain` ([ci.md](ci.md#toolchains)): the self-hosted image's, the Arm GNU Toolchain checked by SHA-256, or the csky-elf image, never a source build. Without csky-elf GCC on the runner and without the image, the C-SKY job fails. On a tag runs the gate: `tools/ci.sh --quick --steps registry,host,bench,python,licenses` on the runner, then `tools/ci.sh --quick --steps firmware --toolchain <id>` with the toolchain's compiler (through `tools/docker/csky-toolchain/run.sh` for the image). Then `tools/release_build.sh --toolchain <id>`, the same way: for every board on the toolchain with `[status] release = "stable"` (`tools/boards.py list --toolchain <id> --release stable`), it builds the default image and each build option value's image (`tools/boards.py builds`) and runs `tools/release.py` on each. Uploads them as `firmware-arm` or `firmware-csky` |
-| `rfoundry` | On Ubuntu 22.04, macOS 14 (arm64), macOS 13 (x86_64) and Windows 2022: installs the package, runs its tests, builds a single-file executable with PyInstaller 6.11.1 (libusb from the `libusb-package` wheel, the `certifi` CA bundle, and `serial_loader`, `hrc7000_codec` and `stubtool` for the serial route inside) and runs `--version` on it |
+| `rfoundry` | On Ubuntu 22.04 and Windows 2022: installs the package, runs its tests, builds a single-file executable with PyInstaller 6.11.1 (libusb from the `libusb-package` wheel, the `certifi` CA bundle, and `serial_loader`, `hrc7000_codec` and `stubtool` for the serial route inside) and runs `--version` on it |
 | `publish` | On a `v*` tag only, after every toolchain's job and every rfoundry build passed: one `SHA256SUMS` over everything, checks every manifest against its image and that none includes the codec, creates the release if the manual workflow hasn't, uploads with `--clobber` |
 
 On a pull request nothing is published and the release gate doesn't run (the pull request's own checks run the same
