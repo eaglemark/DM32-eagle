@@ -3,7 +3,8 @@
 
 # DM32-Eagle CPS
 
-Programming software for radios running DM32-Eagle, for Windows, macOS and Linux. It reads and writes the radio's
+Programming software for radios running DM32-Eagle, for Windows and Linux, and macOS if you
+[build it yourself](#building-the-installers). It reads and writes the radio's
 codeplug (channels, zones, contacts, RX group lists, the DMR ID database) over the radio's USB cable or a programming
 cable, and opens and saves codeplug files, CSV, qdmr YAML and CHIRP channel lists. It also installs and updates the
 firmware.
@@ -71,9 +72,10 @@ npm run dist
 ```
 
 The installers are written to `dist/`: an installer and a portable `.exe` for Windows, a `.dmg` for macOS, an
-AppImage and a `.deb` for Linux. Each system builds its own installers; the CPS workflow
-(`.github/workflows/cps.yml`) builds all three on GitHub. The installers aren't signed yet, so Windows SmartScreen
-and macOS Gatekeeper warn the first time you open the app.
+AppImage and a `.deb` for Linux. Each system builds its own installers. The CPS workflow
+(`.github/workflows/cps.yml`) builds the Windows and Linux ones on GitHub, and releases carry those. For macOS, run
+the command above on a Mac. The installers aren't signed yet, so Windows SmartScreen and macOS Gatekeeper warn the
+first time you open the app.
 
 ## How it works
 

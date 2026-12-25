@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 DM32-Eagle contributors
 #
-# DM32-Eagle CPS (cps/README.md): the tests, then the installers for Windows, macOS and Linux, on every push that
+# DM32-Eagle CPS (cps/README.md): the tests, then the installers for Windows and Linux, on every push that
 # changes the app or the pages it carries, and by hand. The installers are the run's artifacts; a tag v* also
 # attaches them to the tag's release, beside release.yml's firmware images. They are unsigned: Windows SmartScreen
-# and macOS Gatekeeper warn on first start.
+# warns on first start. No macOS installer: cps/README.md says how to build one on a Mac.
 name: CPS
 
 on:
@@ -38,8 +38,6 @@ jobs:
         include:
           - os: windows-latest
             target: --win
-          - os: macos-latest
-            target: --mac
           - os: ubuntu-24.04
             target: --linux
     runs-on: ${{ matrix.os }}
@@ -80,7 +78,6 @@ jobs:
           name: dm32-eagle-cps-${{ runner.os }}
           path: |
             cps/dist/*.exe
-            cps/dist/*.dmg
             cps/dist/*.zip
             cps/dist/*.AppImage
             cps/dist/*.deb
