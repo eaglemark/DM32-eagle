@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 DM32-Eagle contributors
-// Builds the repository's site (site/build.py) and copies the part the codeplug editor needs into cps/app-site/:
-// the editor pages, static/ (scripts, styles, fonts) and data/ (radios.json, releases.json). The rest of the site
-// (docs, flasher, screenshots) stays out of the app; its links open in the user's browser (src/main.js).
+// Builds the repository's site (site/build.py) and copies the part the app needs into cps/app-site/: the codeplug
+// editor's and the flasher's pages, static/ (scripts, styles, fonts) and data/ (radios.json, flash-boards.json, the
+// stubs). The rest of the site (docs, radio pages, screenshots) stays out of the app; its links open in the user's
+// browser (src/main.js).
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,12 +20,14 @@ execFileSync(python, [join(repo, "site", "build.py"), "--out", full,
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const dir of ["codeplug", "static", "data"])
+const PAGES = ["codeplug", "flash"];
+for (const dir of [...PAGES, "static", "data"])
 	cpSync(join(full, dir), join(out, dir), { recursive: true });
-// the editor in each language the site is translated into (es/codeplug, it/codeplug, ...)
+// the pages in each language the site is translated into (es/codeplug, it/flash, ...)
 const langs = JSON.parse(readFileSync(join(repo, "site", "i18n", "languages.json"), "utf8"));
-for (const { code: lang } of langs.languages) {
-	const src = join(full, lang, "codeplug");
-	if (existsSync(src)) cpSync(src, join(out, lang, "codeplug"), { recursive: true });
-}
-console.log(`cps: editor copied to ${out}`);
+for (const { code: lang } of langs.languages)
+	for (const page of PAGES) {
+		const src = join(full, lang, page);
+		if (existsSync(src)) cpSync(src, join(out, lang, page), { recursive: true });
+	}
+console.log(`cps: editor and flasher copied to ${out}`);

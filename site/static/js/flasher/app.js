@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 DM32-Eagle contributors
 // The web flasher: a step-by-step page over the modules beside it. Three tasks:
 //
 //   update    a radio that runs RadioFoundry: connect once, keep its build (or edit it), write the current release
@@ -57,6 +58,7 @@ import * as diag from "../diag.js";
 import { initReporting, reportLine, reportingActive, errorNotice, reportButton, setAdapter } from "../report.js";
 import * as adapter from "./adapter.js";
 import * as crumbs from "./trail.js";
+import { firmwareSource, releaseList, pickPrebuilt } from "../firmwaresource.js";
 import { missingApi, kitPanel, kitLine, supportNotices } from "./manual.js";
 import { showBetaNotice } from "./beta.js";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js";
@@ -301,7 +303,8 @@ async function noAnswer(link, { written = null } = {}) {
 }
 
 // One id per use: the custom build requests and the write that follows share it; each write ends the use
-const useId = () => (FLASH_LOG && !S.sim ? (S.useId ||= crypto.randomUUID()) : undefined);
+// A prebuilt source (the DM32-Eagle CPS's own releases, firmwaresource.js) isn't RadioFoundry's to log
+const useId = () => (FLASH_LOG && !S.sim && !S.data?.source?.prebuilt ? (S.useId ||= crypto.randomUUID()) : undefined);
 // The browser's language preferences, for the flash log only (the backend keeps at most 10 tags of 35 characters)
 const browserLanguages = () => (navigator.languages?.length ? [...navigator.languages].slice(0, 5) : (navigator.language ? [navigator.language] : []));
 
@@ -395,8 +398,10 @@ async function loadData() {
 	// repository texts in the page's language where the catalog overrides them (feature.<SWITCH>.*, variant.<id>.*)
 	const feats = features.features.map((f) => ({ ...f, title: tOr(`feature.${f.name}.title`, f.title), help: tOr(`feature.${f.name}.help`, f.help) }));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
+	// the releases of the firmware source in use: the site's own, or in the DM32-Eagle CPS the one its menu picked
+	const source = await firmwareSource(ROOT);
 	return { radios: radios.radios, features: feats, groups: features.groups, reported: features.reported || [],
-		variants: vars, fb, releases: releases.releases, site };
+		variants: vars, fb, releases: source.id === "site" ? releases.releases : await releaseList(source).catch(() => []), site, source };
 }
 
 const fb = () => (S.sim ? S.sim.fb : S.data.fb);
@@ -924,8 +929,11 @@ function simLinks() {
 // update: a radio that runs RadioFoundry, reached once, its build kept
 
 // The newest release of the radio (or the version link's): what the update installs
-const updateVersion = () => VERSION_REF ? versionShort()
-	: S.data.releases.filter((x) => x.board === S.radio.id).at(-1)?.version || defaultRef(S.data.site.branch);
+const updateVersion = () => {
+	const newest = S.data.releases.filter((x) => x.board === S.radio.id).at(-1)?.version;
+	if (S.data.source?.prebuilt) return `${S.data.source.name}${newest ? ` ${newest}` : ""}`;
+	return VERSION_REF ? versionShort() : newest || defaultRef(S.data.site.branch);
+};
 
 // One port chooser for every radio: RadioFoundry's USB port or a programming cable. Whatever answers names the radio, and
 // the radio's backend takes the connection from there (c7000ui.js adoptCable: no second chooser)
@@ -1386,14 +1394,17 @@ function buildView() {
 		const busy = building && !S.build.error;
 		const missing = buildOptions().find((o) => !S.buildOptions?.[o.name]) || (gate?.need() ? { title: gate.need() } : null);
 		forward(button(busy ? [spinner(), t("flash.nav.building")] : t(missing ? "flash.nav.choose" : S.firmware || S.sim ? `flash.nav.to_${stepsFor()[S.step + 1]}`
-			: VERSION_REF ? "flash.nav.build_version" : "flash.nav.build", { what: missing?.title.toLowerCase(), ref: VERSION_REF && versionShort() }), go, { primary: true, disabled: busy || !!missing || !!gate?.refused() }), summary);
+			: S.data.source?.prebuilt ? "flash.source.download" : VERSION_REF ? "flash.nav.build_version" : "flash.nav.build", { what: missing?.title.toLowerCase(), ref: VERSION_REF && versionShort() }), go, { primary: true, disabled: busy || !!missing || !!gate?.refused() }), summary);
 		// every image, prebuilt choice or not, comes from the build service (or is the user's own)
 		// the image's state, then building it yourself: one line and a fold under the features, not a card of its own
 		const image = h("div", { class: "build-image" },
 			S.firmware ? imageReady()
 				: building && S.build.error ? buildErrorNotice(S.build.error)
 				: building ? h("p", { class: "muted", role: "status" }, spinner(), S.build.text)
-				: h("p", { class: "small muted" }, t(S.sim ? "flash.sim.image" : VERSION_REF ? "flash.build.version_on_request" : "flash.build.on_request", { ref: versionShort() })),
+				: h("p", { class: "small muted" }, S.data.source?.prebuilt && !S.sim ? t("flash.source.on_request", { source: S.data.source.name })
+					: t(S.sim ? "flash.sim.image" : VERSION_REF ? "flash.build.version_on_request" : "flash.build.on_request", { ref: versionShort() })),
+			// in the DM32-Eagle CPS: whose firmware this is, and where to change it
+			S.data.source && S.data.source.id !== "site" ? h("p", { class: "small muted" }, t("flash.source.choose", { source: S.data.source.name })) : null,
 			h("details", { class: "small" }, h("summary", {}, t("flash.build.self_title")),
 				h("p", {}, t("flash.build.self_text")), h("pre", {}, h("code", {}, sel.makeCommand(S.buildOptions))),
 				filePicker(t("flash.build.own_image"), ".bin", (f) => loadOwnImage(f, draw)),
@@ -1407,8 +1418,9 @@ function buildView() {
 				...options,
 				h("p", {}, t("flash.build.lead")),
 				h("div", { class: "choice-grid", role: "radiogroup" }, cards),
-				packNotice(),
-				startChoice(),
+				// a prebuilt image has its languages and starts in English
+				S.data.source?.prebuilt ? null : packNotice(),
+				S.data.source?.prebuilt ? null : startChoice(),
 				h("h3", {}, t("flash.build.features_title")),
 				h("div", { class: "feature-groups" }, groups),
 				image));
@@ -1530,6 +1542,7 @@ async function requestBuild(redraw) {
 	S.build = { selection: key, text: t("flash.build.sending") };
 	redraw();
 	try {
+		if (S.data.source.prebuilt) return await takePrebuilt(S.data.source, sel, key, current);
 		const rels = S.data.releases.filter((x) => x.board === S.radio.id);
 		if (VERSION_REF && !validRef(VERSION_REF)) throw new Error(t("flash.version.bad", { ref: VERSION_REF }));
 		const ref = VERSION_REF || (rels.length ? rels[rels.length - 1].version : defaultRef(S.data.site.branch));
@@ -1559,9 +1572,44 @@ async function requestBuild(redraw) {
 		S.build = null;
 	} catch (e) {
 		if (S.build?.selection === key) S.build.error = e instanceof FitError ? { text: fitText(e.fit), fit: e.fit }
+			: e instanceof SourceProblem ? { text: e.message, plain: true }
 			: { text: t("flash.build.unavailable", { error: errorText(e) }), rec: diag.currentError() };
 	}
 	redraw();
+}
+
+// A prebuilt source's image (firmwaresource.js): the newest release of the radio in the variant the selection is, with
+// the same build options, checked against its manifest like a build's. A selection that is no published build, or a
+// radio the source has no release for, is told plainly and stays on the step
+class SourceProblem extends Error {}
+
+async function takePrebuilt(src, sel, key, current) {
+	try {
+		S.data.releases = await releaseList(src);
+	} catch (e) {
+		diag.note("release list", String(e?.message || e));
+		throw new SourceProblem(t("flash.source.offline", { source: src.name }));
+	}
+	const variant = sel.matches(startCode) || "custom";
+	const pick = pickPrebuilt(S.data.releases, S.radio.id, variant, S.buildOptions || {});
+	if (pick.problem === "none") throw new SourceProblem(t("flash.source.none", { source: src.name, radio: S.radio.name }));
+	if (pick.problem) throw new SourceProblem(t("flash.source.variant", { source: src.name, radio: S.radio.name,
+		variants: pick.variants.map((id) => S.data.variants.find((v) => v.id === id)?.title || id).join(", ") }));
+	const fetchOne = async (entry, flashBoard) => {
+		const [m, img] = await Promise.all([fetch(entry.manifest).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
+			fetch(entry.image).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }).then((x) => new Uint8Array(x))]);
+		await verify(m, img, fb(), flashBoard);
+		return { manifest: m, image: img };
+	};
+	const second = S.radio.flash.second;
+	const otherEntry = second && S.data.releases.find((r) => r.board === second.board && r.version === pick.entry.version && (r.variant || "full") === "full");
+	if (second && !otherEntry) throw new SourceProblem(t("flash.source.none", { source: src.name, radio: S.radio.name }));
+	const [first, other] = await Promise.all([fetchOne(pick.entry, S.board.id), otherEntry ? fetchOne(otherEntry, second.board) : null]);
+	if (!current()) return;
+	const what = (x) => t("flash.source.release", { source: src.name, version: x.manifest.version });
+	S.firmware = { ...first, source: what(first), origin: "release", variant, selection: key, pinned: false,
+		second: other ? { ...other, source: what(other), origin: "release", variant } : null };
+	S.build = null;
 }
 
 // The image is here: a radio with a second chip says whether that chip's image came with it (an own image without
@@ -1580,7 +1628,7 @@ function fitText(fit) {
 }
 
 // The build step's notice for a failed build: one too big is a plain notice, any other an error with its report
-const buildErrorNotice = (err) => (err.el ||= err.fit ? notice(err.text, "bad") : errorNotice(err.text, { rec: err.rec }));
+const buildErrorNotice = (err) => (err.el ||= err.plain ? notice(err.text, "warn") : err.fit ? notice(err.text, "bad") : errorNotice(err.text, { rec: err.rec }));
 
 async function loadOwnImage(f, redraw) {
 	// The radio's original firmware file, picked where the RadioFoundry image goes (OPENDIGITALRADIO-15: a backup's

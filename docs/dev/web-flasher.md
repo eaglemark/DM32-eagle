@@ -917,6 +917,16 @@ linker's region, flash first). The build step shows it as a notice, not an error
 the program memory (or the RAM), to turn features off in Custom or pick a smaller build, and, when the Radio language
 added a pack, that English leaves it out again (`flasher/buildfit.js`; strings `flash.build.too_big*`).
 
+## Firmware sources
+
+`firmwaresource.js` says where releases and images come from. On the web site that is always the site's own
+`data/releases.json` and the build service, so the page behaves as described above. In the DM32-Eagle desktop app
+([cps/README.md](../../cps/README.md)) this flasher installs the app's own firmware, a source marked `prebuilt`: the
+newest release image of the radio in the selected variant and build options (`pickPrebuilt`) in place of a build. Its
+images are checked against their manifests like a build's, and the codec steps are the same. A selection that no
+release carries stays on the build step with a notice (`flash.source.*`). A prebuilt source writes no flash log. When
+the app's menu picks RadioFoundry, the app opens the flasher on the web site instead of this copy.
+
 ## Version links
 
 To have someone install a version that isn't a release (a commit to try out), send them the flasher with
