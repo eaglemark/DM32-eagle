@@ -2705,7 +2705,8 @@ static void draw_idle_rows(const radio_view_t *v, const ui_state_t *s, bool due)
 }
 #endif
 
-static bool draw_activity(const radio_view_t *v, const ui_state_t *s)
+// noinline: inlined, its text buffers would sit in ui_draw_home's frame under the dual watch screen
+static __attribute__((noinline)) bool draw_activity(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
 	bool idle_rows = false;
