@@ -40,6 +40,7 @@
 #define CODEPLUG_KEY_TLIST	0x1800u		// receive lists of call targets (0x1800-0x18FF)
 #define CODEPLUG_KEY_TRAFFIC	0x1900u		// traffic keys, each a system's (0x1900-0x1CFF)
 #define CODEPLUG_KEY_ZONE_TAG	0x1D00u		// reserved: per-zone mode records, 0x1D00 + zone (0x1D00-0x1DFF)
+#define CODEPLUG_KEY_BT_PEER	0x1E00u		// the Bluetooth paired list, 0x1E00 + slot (0x1E00-0x1E0F; core/bt)
 // DM32-Eagle's block, 0x7E00-0x7EFF (docs/spec/ui-custom.md 1): far from RadioFoundry's keys, taken from 0x0001 up
 #define CODEPLUG_KEY_UI_COLORS	0x7E00u		// record: the Custom theme's colors (ui-custom.md 2)
 #define CODEPLUG_KEY_UI_LAYOUT	0x7E01u		// record: Home's rows (ui-custom.md 3)
@@ -138,6 +139,7 @@ typedef struct {
 	uint16_t at;		// the next entry, from the data's start
 	uint16_t first;		// the first entry in range (CODEPLUG_KV_NONE: none yet), where a duplicate check starts
 	uint16_t lo, hi;
+	uint16_t seen_lo, seen_hi;	// the lowest and highest key met in range: one outside them needs no duplicate check
 } codeplug_kv_cursor_t;
 #define CODEPLUG_KV_NONE	0xFFFFu
 void codeplug_kv_begin(codeplug_kv_cursor_t *c, uint16_t lo, uint16_t hi);

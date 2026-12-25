@@ -112,7 +112,7 @@ typedef struct {
 	uint16_t long_press_ms;		// long press threshold for core/input, 0 = INPUT_LONG_MS
 	uint16_t repeat_ms;		// key repeat period, 0 = INPUT_REPEAT_MS
 	uint8_t gps;			// GPS on: Settings > Location > GPS powers the module (board_gps_enable) and lets APRS use its fix
-	uint8_t pos_format;		// position format shown (UI list index)
+	uint8_t pos_format;		// position format shown (POS_FMT_*, ui/fmt.h)
 	uint16_t pos_send_s;		// send our position every so many seconds, 0 = never (kept only)
 	// DMR emergency (dmr_emergency_settings_t, docs/spec/dmr-emergency.md); em_stored 0 = never set (the defaults)
 	uint32_t em_dst;		// emergency target, 0 = the channel's talk target
@@ -244,7 +244,7 @@ typedef struct {
 	// SETTINGS_T3_STUN set, the codeplug system's slot in bits 4-6, its network's hash in bits 0-3
 	uint8_t t3_stun;
 	// A Tier III kill kept across a restart (dmr-trunking.md 7.9; appended: an older record reads none):
-	// SETTINGS_T3_KILLED set, no DMR at all until a factory reset
+	// SETTINGS_T3_KILLED set, no DMR at all until a factory reset. Bit 7 is DM32-Eagle's SETTINGS_EAGLE_THEME_CUSTOM
 	uint8_t t3_kill;
 	uint8_t satellite_index;	// reserved10[0]: selected TLE record; older records select the first
 	uint8_t aprs_cp_freq;		// APRS: the frequency last taken from the codeplug APRS record or written there
@@ -257,9 +257,10 @@ typedef struct {
 	// copy 60 bytes
 	uint8_t sig_dmr[3];
 	uint8_t sig_fm[3];
-	uint8_t bt_off;			// Settings > Connections > Bluetooth off (board_bt_enable; was reserved11[0]: an
+	uint8_t bt_off;			// Settings > Connections > Bluetooth off (bt_apply; was reserved11[0]: an
 					// older record reads 0, on, as before)
-	uint8_t eagle_flags;		// DM32-Eagle: SETTINGS_EAGLE_* bits (was reserved11: an older record reads 0, as before)
+	uint8_t bt_flags;		// Bluetooth's levels and options (core/bt/bt.h BT_FLAG_*; was reserved11: an older
+					// record reads the defaults)
 	// DMR AES: the end of the MI positions reserved for our overs (dmrAesSeq_t, dmr-voice.md 5.1; appended: an older
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;
@@ -365,9 +366,9 @@ static inline void settings_set_aprs_cp_ssid(settings_t *s, uint8_t ssid_plus_1)
 // bits hold the crash report's target (below), and updown_home bit 7 Home's talk line order (0, older records:
 // talkgroup number first, 1: its name first)
 #define SETTINGS_SMALL_MASK	0x03u
-// settings_t.eagle_flags (DM32-Eagle): bit 0 the Custom theme (docs/spec/ui-custom.md 2), which theme's two bits can't
-// hold; set, the theme reads as UI_THEME_CUSTOM (4) whatever bits 0-1 say. Bits 1-7 reserved (0)
-#define SETTINGS_EAGLE_THEME_CUSTOM	0x01u
+// settings_t.t3_kill bit 7 (DM32-Eagle): the Custom theme (docs/spec/ui-custom.md 2), which theme's two bits can't
+// hold; set, the theme reads as UI_THEME_CUSTOM (4) whatever bits 0-1 say. The record has no spare byte of its own
+#define SETTINGS_EAGLE_THEME_CUSTOM	0x80u
 #define SETTINGS_THEME_CUSTOM		4u	// the theme value the flag gives (ui_screens.h UI_THEME_CUSTOM)
 #define SETTINGS_HOME_LABEL_FIRST	0x80u
 // Each reader has an _of form that takes the field's value, for a caller that read just that field (SETTINGS_FIELD)
@@ -404,8 +405,10 @@ static inline void settings_set_crash_contact(settings_t *s, uint16_t num)
 	s->updown_home = (uint8_t)((s->updown_home & 0x83u) | (((num >> 6) & 0x1Fu) << 2));
 }
 
-// settings_t.sound_flags (bits 1..3 reserved, 0)
+// settings_t.sound_flags (bits 2..3 reserved, 0)
 #define SETTINGS_KNOB_LOCK		0x01u	// the volume knob does nothing while the keys are locked (Settings > Key lock > Knob when locked Off)
+#define SETTINGS_SOUND_HANDSET_SPK	0x02u	// the hand microphone's speaker plays beside the radio's own (Settings > Sound > Hand mic
+						// speaker; 0 = off, as an older record reads). radio_set_speaker_out, SPK_OUT_HANDSET
 #define SETTINGS_TONES_OFF_SHIFT	4	// radio_settings_t.tones_off, the radio's own copy of the codeplug's tone keys
 #define SETTINGS_TONES_OFF_MASK		0xF0u
 
@@ -494,8 +497,9 @@ static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 #define SETTINGS_APRS2_TO_IS		0x10u	// our own beacons to APRS-IS through the host helper
 #define SETTINGS_APRS2_DMR_GPS		0x20u	// our position in DMR voice calls (ETSI GPS Info LC, CONFIG_DMR_GPS)
 #define SETTINGS_APRS2_MUTE		0x40u	// the speaker stays off on the APRS frequency (decoding goes on)
+#define SETTINGS_APRS2_YSF_GPS		0x80u	// our position in YSF DN calls (CONFIG_YSF)
 // aprs_misc bit 7: the position service's settings are set (core/position: aprs_lat, aprs_lon, aprs_alt_m,
-// aprs_pos_src, the ambiguity and SETTINGS_APRS2_DMR_GPS). They are also taken when aprs_stored is 1
+// aprs_pos_src, the ambiguity, SETTINGS_APRS2_DMR_GPS and _YSF_GPS). They are also taken when aprs_stored is 1
 #define SETTINGS_APRS_MISC_POSITION	0x80u
 
 typedef enum {
@@ -509,19 +513,25 @@ typedef enum {
 typedef struct {
 	uint8_t load;		// settings_load_t
 	bool dirty;		// changes not saved yet
+	uint16_t skipped;	// unusable slots seen at load (torn writes); here, as padding after the bytes would cost RAM
 	uint32_t seq;		// sequence number of the newest page 0 record, the set in force (0 = none)
 	uint32_t saves;		// records written since boot
 	uint32_t erases;	// sectors erased since boot
 	uint32_t failures;	// saves that failed
 	uint16_t sector;	// ring sector holding the newest record (of any page: where the next save follows)
 	uint16_t slot;		// its slot in the sector
-	uint16_t skipped;	// unusable slots seen at load (torn writes)
 } settings_stats_t;
 
 void settings_defaults(settings_t *s);
 
 // Load the newest valid record (after storage_init). Call once, before anything reads the settings
 settings_load_t settings_init(void);
+// The power level count the loaded record was saved under (0: a record from before the count was stored); the board's
+// count when no record was loaded
+uint8_t settings_power_levels_loaded(void);
+// After a channel power migration that failed (codeplug_power_migrate): saves keep the loaded count, so the next start
+// runs the migration again
+void settings_power_levels_keep_loaded(void);
 
 // A consistent copy
 void settings_read(settings_t *out);
